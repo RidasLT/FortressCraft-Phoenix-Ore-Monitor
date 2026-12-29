@@ -1,0 +1,148 @@
+using System;
+using UnityEngine;
+
+namespace Ridas.OreMonitor
+{
+    /// <summary>
+    /// Ore Monitor indicator states.
+    /// Priority order: Depleted > LowResource > Active/Paused
+    /// </summary>
+    public enum OreMonitorState
+    {
+        /// <summary>
+        /// Active extraction in progress.
+        /// Indicator: Green
+        /// </summary>
+        Active,
+
+        /// <summary>
+        /// Extraction stopped while ore remains (0/min, ∞).
+        /// Indicator: Yellow
+        /// </summary>
+        Paused,
+
+        /// <summary>
+        /// Remaining ore greater than zero but at or below 5%.
+        /// Indicator: Red
+        /// </summary>
+        LowResource,
+
+        /// <summary>
+        /// Completely depleted (0 remaining, 0 time).
+        /// Indicator: White
+        /// </summary>
+        Depleted,
+
+        /// <summary>
+        /// Data unavailable or uninitialized.
+        /// Indicator: White (unknown treated as depleted for safety)
+        /// </summary>
+        Unknown
+    }
+
+    /// <summary>
+    /// Ore deposit information for monitoring.
+    /// All quantities are long (64-bit) to prevent overflow.
+    /// </summary>
+    public struct OreDepositInfo
+    {
+        /// <summary>
+        /// Ore chart type (0-30), matches the game's ore type system.
+        /// </summary>
+        public int Chart;
+
+        /// <summary>
+        /// Individual block quantity – NOT the full deposit.
+        /// Must not be presented as the entire deposit quantity.
+        /// </summary>
+        public long BlockQuantity;
+
+        /// <summary>
+        /// Connected deposit quantity (if available from vein scan).
+        /// May be unknown or stale if the deposit is in an unloaded region.
+        /// </summary>
+        public long DepositQuantity;
+
+        /// <summary>
+        /// Peak (maximum observed) quantity for this chart.
+        /// Used for percentage calculations.
+        /// </summary>
+        public long PeakQuantity;
+
+        /// <summary>
+        /// Current extraction rate in units per minute.
+        /// 0 when extraction has stopped.
+        /// </summary>
+        public double ExtractionRate;
+
+        /// <summary>
+        /// Estimated remaining time in minutes.
+        /// 0 when depleted or rate is unknown.
+        /// Positive infinity represented by int.MaxValue (displayed as ∞).
+        /// </summary>
+        public int EstimatedMinutes;
+
+        /// <summary>
+        /// Number of active extractors on this deposit.
+        /// </summary>
+        public int ActiveExtractors;
+
+        /// <summary>
+        /// Whether the connected deposit data is current.
+        /// False when the deposit is in an unloaded region.
+        /// </summary>
+        public bool DataCurrent;
+
+        public OreDepositInfo()
+        {
+            Chart = -1;
+            BlockQuantity = 0;
+            DepositQuantity = 0;
+            PeakQuantity = 0;
+            ExtractionRate = 0;
+            EstimatedMinutes = 0;
+            ActiveExtractors = 0;
+            DataCurrent = false;
+        }
+    }
+
+    /// <summary>
+    /// Ore Monitor indicator specification.
+    /// All indicators use emissive materials, never light sources.
+    /// </summary>
+    public struct IndicatorSpec
+    {
+        public Color EmissiveColor;
+        public float EmissionIntensity;
+        public bool Visible;
+
+        public IndicatorSpec(Color color, float intensity = 5f, bool visible = true)
+        {
+            EmissiveColor = color;
+            EmissionIntensity = intensity;
+            Visible = visible;
+        }
+    }
+
+    /// <summary>
+    /// Ore Monitor display text specification.
+    /// Matches the approved final indicator format.
+    /// </summary>
+    public struct DisplaySpec
+    {
+        public string OreType;
+        public string Remaining;
+        public string Percentage;
+        public string Rate;
+        public string Time;
+
+        public DisplaySpec()
+        {
+            OreType = "???";
+            Remaining = "0";
+            Percentage = "0.0%";
+            Rate = "0/min";
+            Time = "0 min";
+        }
+    }
+}

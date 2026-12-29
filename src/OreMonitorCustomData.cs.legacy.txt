@@ -1,0 +1,80 @@
+using System;
+using UnityEngine;
+
+namespace Ridas.OreMonitor
+{
+    /// <summary>
+    /// Custom registration data for the Ore Monitor mod.
+    /// Used to pass mod-specific data during game initialization.
+    /// Implements ICustomModRegistrationData interface.
+    /// </summary>
+    public class OreMonitorCustomData : ICustomModRegistrationData
+    {
+        // Unique identifier for this mod's custom registration data
+        public string Id => "Ridas.OreMonitor.CustomData";
+
+        // Mod version
+        public string Version => "0.3.0-dev.3";
+
+        // Whether this is a development build
+        public bool IsDevelopment => true;
+
+        // Model path (relative to mod folder)
+        public string ModelPath => "OreMonitor";
+
+        // Asset bundle name
+        public string AssetBundleName => "oremonitor_assets";
+
+        // Device name (displayed in-game)
+        public string DeviceName => "Ore Monitor";
+
+        // Device description
+        public string DeviceDescription => "Monitors ore deposit extraction status and remaining resources";
+
+        // Ore types supported (chart indices 0-30)
+        public int SupportedChartsCount => 31;
+
+        /// <summary>
+        /// Initialize custom registration data.
+        /// Called during mod registration.
+        /// </summary>
+        public void Initialize()
+        {
+            Debug.Log($"[OreMonitor CustomData] Initializing v{Version}");
+            Debug.Log($"[OreMonitor CustomData] Device: {DeviceName}");
+            Debug.Log($"[OreMonitor CustomData] Model: {ModelPath}/{AssetBundleName}");
+        }
+
+        /// <summary>
+        /// Validate that all required assets are present.
+        /// </summary>
+        public bool ValidateAssets(string modDirectory)
+        {
+            var bundlePath = System.IO.Path.Combine(modDirectory, ModelPath, AssetBundleName);
+            var fbxPath = System.IO.Path.Combine(modDirectory, ModelPath, "OreMonitor.fbx");
+
+            bool hasBundle = System.IO.File.Exists(bundlePath);
+            bool hasFbx = System.IO.File.Exists(fbxPath);
+
+            Debug.Log($"[OreMonitor CustomData] AssetBundle: {hasBundle} ({bundlePath})");
+            Debug.Log($"[OreMonitor CustomData] FBX: {hasFbx} ({fbxPath})");
+
+            // For development, we accept FBX-only (placeholder mode)
+            return hasBundle || hasFbx;
+        }
+
+        /// <summary>
+        /// Get the list of ore type names for display purposes.
+        /// </summary>
+        public string[] GetOreNames()
+        {
+            var names = new string[31];
+            for (int i = 0; i < 31; i++)
+            {
+                // Placeholder names – real names come from BaseScanner.GetOreNameFromChart
+                names[i] = $"Ore_{i}";
+            }
+            return names;
+        }
+    }
+}

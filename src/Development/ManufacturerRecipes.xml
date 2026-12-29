@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ArrayOfCraftData>
+  <CraftData>
+    <Key>Ridas.OreMonitor.DevRecipe</Key>
+    <Category>consumables</Category>
+    <Tier>0</Tier>
+    <CraftedKey>Ridas.OreMonitor.Item</CraftedKey>
+    <CraftedAmount>1</CraftedAmount>
+    <CraftTime>1</CraftTime>
+    <Costs><CraftCost><Key>CopperBar</Key><Amount>1</Amount></CraftCost></Costs>
+    <CanCraftAnywhere>false</CanCraftAnywhere>
+    <CanBeAutomated>false</CanBeAutomated>
+    <RequiredModule>None</RequiredModule>
+    <ResearchCost>0</ResearchCost>
+    <Description>Ore Monitor | Development test only. Select it and use Build on ore. Static DEMO.</Description>
+  </CraftData>
+</ArrayOfCraftData>

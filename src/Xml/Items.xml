@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ArrayOfItemEntry>
+  <ItemEntry>
+    <Key>Ridas.OreMonitor.Item</Key>
+    <Name>Ore Monitor</Name>
+    <Plural>Ore Monitors</Plural>
+    <Type>ItemStack</Type>
+    <MaxStack>100</MaxStack>
+    <Object>UnknownItem</Object>
+    <Sprite>Ridas.OreMonitor</Sprite>
+    <Category>Machine</Category>
+    <ItemAction>Custom</ItemAction>
+    <Description>Test device. Select in the hotbar and use Build on an exposed ore face. DEMO display only.</Description>
+  </ItemEntry>
+</ArrayOfItemEntry>
