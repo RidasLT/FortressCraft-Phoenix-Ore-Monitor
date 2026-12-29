@@ -1,0 +1,24 @@
+# Project author: Ridas.
+# Checks that need neither the game nor Unity nor a graphics card.
+# The plugin build, the bundles and the lab tests need the installed game and run only on the author's PC: docs/DEVELOPMENT.md.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repository:
+    name: Links, privacy, versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tools/check-repository.py
