@@ -1,0 +1,265 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+
+namespace Ridas.OreMonitor
+{
+    // Only one discovery owns the frontier. Reconciliation thereafter walks the frozen membership,
+    // including mined gaps, and checks the outside boundary for changes. Never follows a new seam.
+    public sealed class Survey
+    {
+        public Record Saved { get; private set; }
+        public Reading Data { get; private set; }
+        public int Observers { get; internal set; }
+        public int Passes { get; private set; }
+        public bool Ready => Saved.Map!=null;
+        public double Next { get; private set; }
+        internal readonly Cell Start;
+        internal Footprint map;
+        readonly Window history=new Window();
+        int cursor;
+        long sum;
+        ushort[] values, nextValues;
+        bool[] gone, nextGone;
+        bool previous, suspicious, confirmZero;
+        double lastValid=double.NegativeInfinity, began;
+        internal Survey(Cell support,Record saved)
+        {
+            Start=support; Saved=saved; map=saved.Map;
+            if (map!=null) Allocate();
+            Present(saved.Lost?Quality.Unknown:Ready?Quality.Stale:Quality.Finding);
+        }
+        void Allocate()
+        {
+            values=new ushort[map.Count]; nextValues=new ushort[map.Count];
+            gone=new bool[map.Count]; nextGone=new bool[map.Count];
+        }
+        void Present(Quality q) => Data=new Reading(Saved.Kind,q,Saved.Last,Saved.Baseline);
+        internal void Invalidate(Quality q,double now)
+        {
+            history.Reset(); confirmZero=false; cursor=0; sum=0; suspicious=false;
+            // Keep the failed prefix until the scheduler retires this discovery.
+            Next=now+(q==Quality.Limit?30:1);
+            Present(q);
+        }
+        internal void Expire(double now)
+        {
+            if(Data.Valid && (now-lastValid>4 || now<lastValid))
+            {
+                history.Reset(); Present(Quality.Stale);
+                if(now<lastValid) Next=now;
+            }
+        }
+        internal void Step(IVoxels world,double now,int available)
+        {
+            if (cursor==0) { began=now; suspicious=false; sum=0; }
+            if(map==null) map=new Footprint(Start);
+            var p=map.Cells[cursor];
+            if(!world.Read(p,out ushort id,out ushort units))
+            { Invalidate(Quality.Stale,now); return; }
+            bool discovering=map.Tree==null;
+            if (!Ready && (id!=Saved.Kind || OreCatalog.Key(id)==null))
+            {
+                // The original anchor has gone before we could prove a footprint.
+                if(cursor==0) Saved=new Record(Saved.Kind,lost:true);
+                Invalidate(cursor==0?Quality.Unknown:Quality.Stale,now); return;
+            }
+            byte bits=0;
+            for(int dir=0;dir<6;dir++)
+            {
+                Cell n=p.Next(dir);
+                if(map.Contains(n)) continue;
+                if(!world.Read(n,out ushort other,out _)) { Invalidate(Quality.Stale,now); return; }
+                if(other!=Saved.Kind) continue;
+                if(!discovering) { Invalidate(Quality.Conflict,now); return; }
+                if(map.Count>=available || !map.Add(n)) { Invalidate(Quality.Limit,now); return; }
+                bits|=(byte)(1<<dir);
+            }
+            if(discovering) map.FinishCell(bits);
+            else
+            {
+                bool removed=id!=Saved.Kind;
+                if ((removed && id!=1 && !(previous && gone[cursor])) ||
+                    (!removed && ((previous && gone[cursor]) || Saved.Last==0 && units>0)))
+                { Invalidate(Quality.Conflict,now); return; }
+                if(removed) units=0;
+                nextGone[cursor]=removed;
+                nextValues[cursor]=units;
+                // Do not call refills or a bulk edit ordinary mining. Normal in-place losses include
+                // the manual gun (25/100/400) and several cutters acting between two observations.
+                if(previous && (units>values[cursor] || values[cursor]-units>1600 ||
+                    (removed && !gone[cursor] && values[cursor]>400))) suspicious=true;
+            }
+            sum+=units;
+            if(++cursor<map.Count) return;
+            cursor=0; Passes++;
+            if(discovering)
+            {
+                Allocate();
+                Next=now;
+                return;
+            }
+            if(!Ready)
+            {
+                // Confirmed membership before accepting the initial total. An initially empty
+                // or unvalued resource must never manufacture a depletion notification.
+                if(sum==0) { Invalidate(Quality.Unknown,now); return; }
+                Saved=new Record(Saved.Kind,map,sum,sum);
+            }
+            if(sum==0 && !confirmZero)
+            {
+                Invalidate(Quality.Stale,now); confirmZero=true; Next=now+.25; return;
+            }
+            confirmZero=sum==0;
+            if(suspicious || sum>Saved.Last || now-began>4) history.Reset();
+            (gone,nextGone)=(nextGone,gone); (values,nextValues)=(nextValues,values); previous=true;
+            if(Saved.Last!=sum) Saved=new Record(Saved.Kind,map,Saved.Baseline,sum);
+            double rate=sum==0 ? 0 : history.Sample(now,sum);
+            Data=new Reading(Saved.Kind,rate<0?Quality.Sampling:Quality.Complete,sum,Saved.Baseline,rate);
+            lastValid=now;
+            Next=Math.Max(began+1,now+.55);
+        }
+    }
+
+    public sealed class Watch
+    {
+        public readonly Cell Support;
+        public Survey Site { get; internal set; }
+        internal double Retry;
+        internal Record retained;
+        internal Quality waiting;
+        public Record Saved => Site?.Saved ?? retained;
+        public Reading Data => Site?.Data ?? new Reading(retained.Kind,waiting,retained.Last,retained.Baseline);
+        internal Watch(Cell p,Record saved)
+        { Support=p; retained=saved; waiting=saved.Lost?Quality.Unknown:Quality.Finding; }
+    }
+
+    public sealed class Surveys
+    {
+        const int MaxSites=128, MaxMembers=262144;
+        readonly List<Survey> sites=new List<Survey>();
+        readonly List<Watch> pending=new List<Watch>();
+        Survey discovering;
+        Footprint blocked;
+        ushort blockedType;
+        double retryBoundary;
+        Quality blockedQuality;
+        int turn, used;
+        public int Count => sites.Count;
+        public Watch Attach(Cell support,Record saved)
+        {
+            var w=new Watch(support,saved??new Record());
+            if(!w.Saved.Lost) pending.Add(w);
+            owners.Add(w); return w;
+        }
+        public void Detach(Watch w)
+        {
+            owners.Remove(w); pending.Remove(w);
+            var s=w.Site;
+            if(owners.Count==0) blocked=null;
+            if(s==null) return;
+            w.retained=s.Saved; w.Site=null;
+            if(--s.Observers!=0) return;
+            if(s==discovering) discovering=null;
+            if(s.Ready) used-=s.Saved.Map.Count;
+            sites.Remove(s);
+        }
+        void Connect(Watch w,Survey s)
+        {
+            pending.Remove(w); w.Site=s; w.retained=null; s.Observers++;
+        }
+        void Resolve(IVoxels world,double now)
+        {
+            // Give saved associations precedence over a new monitor on the same vein.
+            int k=-1;
+            for(int i=0;i<pending.Count;i++)
+            {
+                Watch a=pending[i];
+                if(a.Retry>now) continue;
+                if(a.retained.Map!=null) { k=i; break; }
+                if(k<0 && discovering==null) k=i;
+            }
+            if(k<0) return;
+            var w=pending[k]; var r=w.retained;
+            w.Retry=now+1;
+            if(r.Map==null)
+            {
+                if(!world.Read(w.Support,out ushort cube,out _)) { w.waiting=Quality.Stale; return; }
+                if(OreCatalog.Key(cube)==null || (r.Kind!=0 && r.Kind!=cube))
+                {
+                    w.retained=new Record(r.Kind==0?cube:r.Kind,lost:true);
+                    pending.RemoveAt(k); w.waiting=Quality.Unknown; return;
+                }
+                if(r.Kind==0) w.retained=r=new Record(cube);
+                if(blocked!=null && now<retryBoundary && blockedType==cube && blocked.Contains(w.Support))
+                { w.waiting=blockedQuality; w.Retry=retryBoundary; return; }
+            }
+            foreach(var existing in sites)
+            {
+                if(!existing.Ready || existing.Saved.Kind!=r.Kind || !existing.Saved.Map.Contains(w.Support)) continue;
+                if(r.Map!=null && (!existing.Saved.Map.Root.Equals(r.Map.Root) ||
+                    !existing.Saved.Map.Tree.AsSpan().SequenceEqual(r.Map.Tree) || existing.Saved.Baseline!=r.Baseline))
+                { w.waiting=Quality.Conflict; return; }
+                Connect(w,existing); return;
+            }
+            if(sites.Count>=MaxSites || used+(r.Map?.Count??1)>MaxMembers)
+            { w.waiting=Quality.Limit; return; }
+            var s=new Survey(w.Support,r);
+            if(!s.Ready) discovering=s; else used+=r.Map.Count;
+            sites.Add(s); Connect(w,s);
+        }
+        // Single main-thread pump, never one budget per entity. Max seven reads per work item.
+        public int Tick(IVoxels world,double now,int budget=1024,double millis=.85)
+        {
+            long start=Stopwatch.GetTimestamp();
+            long ticks=(long)(millis*Stopwatch.Frequency/1000);
+            if(now>=retryBoundary) blocked=null;
+            foreach(var site in sites) site.Expire(now);
+            int work=0, idle=0;
+            while(work<budget && (work==0 || Stopwatch.GetTimestamp()-start<ticks))
+            {
+                if(pending.Count>0 && (work%16==0 || sites.Count==0))
+                {
+                    Resolve(world,now);
+                    work++;
+                }
+                if(sites.Count==0 || work>=budget) break;
+                if(idle>=sites.Count)
+                {
+                    if(pending.Count==0 || discovering!=null) break;
+                    int before=pending.Count;
+                    Resolve(world,now); work++;
+                    if(pending.Count==before) break;
+                    idle=0; continue;
+                }
+                if(turn>=sites.Count) turn=0;
+                var s=sites[turn++];
+                if(s.Next>now || s.Saved.Lost) { idle++; continue; }
+                idle=0; work++;
+                s.Step(world,now,MaxMembers-used);
+                if(s!=discovering) continue;
+                if(s.Ready) { used+=s.Saved.Map.Count; discovering=null; }
+                else if(s.Next>now)
+                {
+                    // A blocked frontier cannot stall other deposits.
+                    for(int i=0;i<owners.Count;i++)
+                    {
+                        var w=owners[i];
+                        if(w.Site!=s) continue;
+                        Detach(w); owners.Add(w);
+                        if(!w.Saved.Lost)
+                        {
+                            blocked=s.map; blockedType=s.Saved.Kind;
+                            retryBoundary=s.Next; blockedQuality=s.Data.Quality;
+                        }
+                        w.Retry=s.Next; w.waiting=s.Data.Quality;
+                        if(!w.Saved.Lost) pending.Add(w);
+                        break;
+                    }
+                }
+            }
+            return work;
+        }
+        readonly List<Watch> owners=new List<Watch>();
+    }
+}
