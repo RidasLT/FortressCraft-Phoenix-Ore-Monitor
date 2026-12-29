@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Ore Monitor · Animacijų peržiūra</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--a:#5ae0c4;--muted:#a7b6be;--line:#34404a;--panel:#151d23;--mono:Consolas,monospace}
+body{margin:0;background:#0d1216;color:#eff4f5;font:15px/1.48 "Segoe UI",sans-serif}
+main{width:min(1440px,96%);margin:auto;padding:22px 1.2vw 32px}
+header,.bar,.line,.control,.transport,.facts{display:flex;align-items:center;gap:14px}
+header{justify-content:space-between;padding-bottom:20px}
+.brand{display:flex;align-items:center;gap:15px}
+.brand svg{width:42px;color:#f7ad50}h1{font-size:24px;line-height:1.2;letter-spacing:-.5px;margin:0;font-weight:650}
+.sub,small,.status,.tag,.facts,output{font:12px/1.45 var(--mono);letter-spacing:.06em}
+.sub,.status{color:var(--muted)}.sub{margin-top:3px}
+.tag{color:#ffc378;padding:6px 11px;background:#32261b;border:1px solid #624526;border-radius:5px}
+button,input{font:inherit;cursor:pointer;accent-color:var(--a)}
+button{border-radius:6px;color:#cbd7de;background:#202a31;padding:9px 13px;font-weight:600;border:1px solid #37454e}
+button:hover{background:#2a3942;color:#fff}button[aria-pressed=true]{border-color:#65decb;background:#1d3b3a;color:#8af5df}
+:focus-visible{outline:2px solid white;outline-offset:4px}
+nav{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-bottom:16px}
+nav button{font:600 13px var(--mono);letter-spacing:.035em;padding:13px 3px;white-space:nowrap}
+nav i,.dot{display:inline-block;width:8px;height:8px;border-radius:100%;background:var(--state);margin-right:9px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,30%);gap:18px}
+.lab,.desk{border:1px solid var(--line);background:var(--panel);border-radius:12px;overflow:hidden}
+.lab{display:flex;flex-direction:column;justify-content:space-between}
+.stage{background:linear-gradient(#394a551a 1px,transparent 1px),linear-gradient(90deg,#394a551a 1px,transparent 1px),radial-gradient(ellipse at center,#26343c,#11181e 79%);background-size:32px 32px,32px 32px,auto;display:grid;place-items:center;padding:18px 4%;flex:1}
+.device{position:relative;width:min(100%,90vh);aspect-ratio:1.425;display:grid;place-items:center;background:linear-gradient(135deg,#39434a 0%,#151a1f 25%,#252f34 72%,#171e24);border:1px solid #4e595e;border-radius:4%;box-shadow:0 12px 30px #0009,inset 0 1px #748187,inset 0 -4px 4px #0009}
+.screw{width:1.7%;aspect-ratio:1;position:absolute;background:linear-gradient(45deg,#41494e 44%,#1b2227 45% 55%,#596067 56%);border-radius:50%;box-shadow:0 0 0 2px #10171b,inset 0 1px 3px #aaa6}
+.lamp{position:absolute;display:block;background:var(--lamp);border-radius:2px;box-shadow:0 0 8px var(--glow),0 0 0 4px #080d10,0 0 0 6px #905223}
+.h{width:24%;height:1.45%;left:38%}.v{height:24%;width:1.05%;top:38%}
+.screen{position:relative;width:91%;aspect-ratio:1152/704;background:#000;overflow:hidden;box-shadow:0 0 0 4px #070a0c,0 0 0 5px #4c5962,0 0 0 9px #151a1e;border-radius:2px}
+.screen img,.screen svg{position:absolute;width:100%;height:100%;inset:0;display:block}
+.facts{justify-content:space-between;gap:6px;padding:11px 18px;border-top:1px solid var(--line);color:var(--muted);letter-spacing:0}
+.facts b{color:#eff4f5;font-weight:500}#time{min-width:83px;text-align:right}
+.transport{border-top:1px solid var(--line);padding:14px 18px;flex-wrap:wrap}
+#play{background:#7de5cd;color:#102c2b;min-width:118px;border-color:transparent}#play:hover{background:#a2f1e0}
+.control{flex:1;font-size:14px;gap:10px;min-width:195px}input[type=range]{width:100%;min-width:65px}
+output{color:#a9f8e6;white-space:nowrap;font-size:14px;min-width:48px;text-align:right}
+.desk{padding:0 21px}.desk section{padding:19px 0}.desk section+section{border-top:1px solid var(--line)}
+h2{font-size:16px;letter-spacing:.01em;margin:0 0 12px}
+p{font-size:14px;color:var(--muted);margin:10px 0 0}
+.line{justify-content:space-between;gap:8px}.bar{gap:6px;flex-wrap:wrap}
+.bar button{font-size:13px;padding:7px 10px;flex-grow:1}
+.switch{display:flex;align-items:center;gap:10px;cursor:pointer;padding:8px 0}
+.switch input{width:17px;height:17px;margin:0}.switch span{margin-left:auto;color:var(--muted);font:12px var(--mono)}
+.blocked{color:#ffc378;font:12px var(--mono);border:1px solid #614a32;padding:3px 6px;border-radius:4px}
+.hint{color:#9be2d5}#extraction[hidden]{display:none}
+#extraction{margin-top:10px;width:100%}
+.palette{display:grid;grid-template-columns:1fr auto auto;gap:8px 15px;align-items:center;font-size:13px}
+.palette code{font:13px var(--mono);display:flex;align-items:center;gap:6px;color:#cbd7de}
+.swatch{width:17px;height:17px;border-radius:3px;border:1px solid #ffffff22}
+footer{padding-top:13px;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+kbd{font:12px var(--mono);color:#def1ef;padding:1px 5px;border:1px solid var(--line);border-radius:3px}
+@media(max-width:1000px){.grid{grid-template-columns:1fr}.device{width:min(100%,770px)}.desk{display:grid;grid-template-columns:1fr 1fr;column-gap:25px}.desk section:last-child{grid-column:1/-1}.desk section:nth-child(2){border:0}nav{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:620px){main{padding:14px 2px}.desk{display:block}.desk section:nth-child(2){border-top:1px solid var(--line)}h1{font-size:19px}.brand svg{display:none}header{align-items:start;gap:8px}.sub,.tag{font-size:10px}.tag{padding:5px}.stage{padding:15px 5px}.transport,.facts{padding:12px;gap:8px}.facts{flex-wrap:wrap}.transport .control{flex-basis:100%}nav button{font-size:11px}.lamp{box-shadow:0 0 5px var(--glow),0 0 0 1px #080d10,0 0 0 2px #905223}.screen{box-shadow:0 0 0 2px #080d10}.device{border-radius:9px}}
+</style></head>
+<body>
+<main>
+<header><div class="brand"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 40 12v20L22 42 4 32V12zM4 12l18 10 18-10M22 22v20"/><path d="m14 7 18 10v10" opacity=".55"/></svg><div><h1>Ore Monitor · Animacijų peržiūra</h1><div class="sub">FORTRESSCRAFT PHOENIX &nbsp; / &nbsp; V ETAPAS &nbsp; / &nbsp; LCD 1152 × 704</div></div></div><span class="tag">LAUKIA PATVIRTINIMO</span></header>
+<nav aria-label="Veikimo būsena" id="states"></nav>
+<div class="grid">
+<article class="lab">
+<div class="stage"><div class="device" id="device">
+<i class="screw" style="left:3%;top:4%"></i><i class="screw" style="right:3%;top:4%"></i><i class="screw" style="left:3%;bottom:4%"></i><i class="screw" style="right:3%;bottom:4%"></i>
+<i class="lamp h" style="top:4.5%"></i><i class="lamp h" style="bottom:4.5%"></i><i class="lamp v" style="left:1.48%"></i><i class="lamp v" style="right:1.48%"></i>
+<div class="screen"><img id="lcd" alt=""><svg viewBox="0 0 1152 704" aria-hidden="true">
+<g id="clock"><circle cx="667.5" cy="555.5" r="39" fill="black"/><g stroke="#b5c6cf" stroke-width="6" stroke-linecap="round"><path d="M667.5 555.5l23.18 6.21"/><path id="hand" d="M667.5 555.5v-30"/></g></g>
+<g id="telemetry"><rect x="510" y="443" width="113" height="24" fill="#000"/><g id="ticks"></g></g>
+</svg></div></div></div>
+<div class="facts"><b id="colour"></b><span id="timing"></span><span id="time"></span></div>
+<div class="transport"><button type="button" id="play">Ⅱ &nbsp; Pristabdyti</button><button id="restart" title="Grįžti į ciklo pradžią">↺ &nbsp; Iš pradžių</button><button id="step" title="Sustabdyti ir pereiti 50 ms pirmyn">+50 ms</button>
+<label class="control">Greitis<input aria-label="Peržiūros greitis" type="range" min="0.25" max="3" step="0.25" value="1" id="speed"><output for="speed" id="speedval"></output></label><button id="normal" title="Atkurti tikrąjį greitį">1×</button></div>
+</article>
+<aside class="desk">
+<section><div class="line"><h2>LCD judesys</h2><small class="hint">PROTOTIPAI</small></div>
+<div class="bar" id="modes"><button data-mode="both">Kartu</button><button data-mode="clock">Laikrodis</button><button data-mode="telemetry">Telemetrija</button><button data-mode="none">Be judesio</button></div>
+<label class="switch"><input type="checkbox" id="showClock" checked>Laikrodžio rodyklė<span>8 s / aps.</span></label>
+<label class="switch"><input type="checkbox" id="showTelemetry" checked>Telemetrijos juostelės<span id="duration"></span></label>
+<button id="extraction" hidden></button><p id="activity" aria-live="polite" class="hint"></p>
+<p>Judesio variantai sukurti pagal aprašus §21.3 ir §21.4. Juostelės rodo aktyvumą. Jų aukštis nekinta.</p></section>
+<section><div class="line"><h2>Originalų paieška</h2><span class="blocked">BLOCKED</span></div>
+<div class="line"><span>D3 · Segmentuotas žiedas</span><small class="status">NĖRA</small></div>
+<div class="line"><span>G1 · Sraigtinis grąžtas</span><small class="status">NĖRA</small></div>
+<p>Išliko tik aprašai. Kol nėra originalių animacijų, rodomas „dev.5“ rėmelis ir kirtiklis. Pakaitalai nesukurti.</p></section>
+<section><h2>Patvirtinta LED paletė</h2>
+<div class="palette" id="palette"><span></span><small class="status">TAMSI</small><small class="status">ŠVIESI</small></div>
+<p>Tik SCANNING metu balto LED emisija išjungiama. Matoma lęšio spalva. Žaidimo HDR ryškumą reikia tikrinti atskirai.</p></section>
+</aside>
+</div>
+<footer><span>Rodmenys pavyzdiniai. LCD naudoja „dev.5“ grafinius išteklius. Korpusas scheminis.</span><span><kbd>1–6</kbd> būsena &nbsp; <kbd>Tarpas</kbd> pauzė &nbsp; <kbd>→</kbd> +50 ms</span></footer>
+</main>
+<script id="frames" type="application/json">__FRAMES__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),frames=JSON.parse($('frames').textContent);
+const palette=[['Geltona','#1C1800','#FFD700'],['Raudona','#1C0000','#FF0000'],['Žalia','#051700','#37FF00'],['Balta','#171717','#FAFEFF']];
+const [Y,R,G,W]=palette;
+const specs=[
+ ['SCANNING',W,'Balta 1000 ms · išjungta 1000 ms'],
+ ['ACTIVE',G,'Žalios spalvos ciklas 3000 ms'],
+ ['PAUSED',Y,'Geltonos spalvos ciklas 5000 ms'],
+ ['RESUMING',W,'Balta ir žalia po 250 ms',G],
+ ['LOW RESOURCE',R,'Šviesi ir tamsi raudona po 600 ms'],
+ ['DEPLETED',W,'Balta ir raudona po 250 ms',R]
+];
+let state=1, t=0, rate=1, playing=true, cutting=true, last=performance.now();
+const buttons=specs.map(([name,p,_,other],i)=>{
+ let b=document.createElement('button');b.title=(i+1)+' · '+name;b.innerHTML='<i></i>'+name;
+ b.style.setProperty('--state',other?'linear-gradient(90deg,'+p[2]+' 50%,'+other[2]+' 50%)':p[2]);
+ b.onclick=()=>select(i);$('states').appendChild(b);return b;
+});
+for(const [label,lo,hi] of palette){
+ let title=document.createElement('span');title.textContent=label;$('palette').appendChild(title);
+ for(const hex of [lo,hi]){let code=document.createElement('code');code.innerHTML='<i class="swatch" style="background:'+hex+'"></i>'+hex;$('palette').appendChild(code)}
+}
+const ticks=Array.from({length:9},(_,i)=>{
+ const rect=document.createElementNS('http://www.w3.org/2000/svg','rect');
+ for(const [k,v] of Object.entries({x:519.5+11*i,y:447,width:6,height:16,rx:1}))rect.setAttribute(k,v);
+ $('ticks').appendChild(rect);return rect;
+});
+function mix(a,b,k){
+ const channel=(h,i)=>parseInt(h.slice(i,i+2),16);
+ return '#'+[1,3,5].map(i=>Math.round(channel(a,i)*(1-k)+channel(b,i)*k).toString(16).padStart(2,'0')).join('').toUpperCase();
+}
+function led(i,ms){
+ let p=specs[i][1],on=true,level=1;
+ switch(i){
+ case 0: on=ms%2000<1000; level=on?1:0; break;
+ case 1: case 2: level=.5+.5*Math.cos(2*Math.PI*(ms%(i===1?3000:5000))/(i===1?3000:5000));break;
+ case 3: case 5: p=ms%500<250?W:specs[i][3];break;
+ case 4: level=ms%1200<600?1:0;break;
+ }
+ return [mix(p[1],p[2],level),on];
+}
+function draw(){
+ let [hex,on]=led(state,t);
+ $('device').style.setProperty('--lamp',hex);$('device').style.setProperty('--glow',on?hex+'97':'transparent');
+ $('colour').textContent='LED '+hex+(on?'':' · OFF');
+ $('time').textContent=(t/1000).toFixed(2).replace('.',',')+' s';
+ if(visibleClock)$('hand').setAttribute('transform','rotate('+(t%8000*.045)+' 667.5 555.5)');
+ if(visibleTelemetry){
+   let cycle=state===0?3000:2000,peak=(t%cycle)/cycle*14-3;
+   ticks.forEach((r,i)=>{let k=Math.min(1,Math.abs(i-peak)/2.5);r.setAttribute('fill',mix('#284253','#19d5c0',1-k*k*(3-2*k)))});
+ }
+}
+let visibleClock=false,visibleTelemetry=false;
+function sync(){
+ let c=$('showClock').checked,a=$('showTelemetry').checked;
+ let mode=c&&a?'both':c?'clock':a?'telemetry':'none';
+ for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.mode===mode);
+ let eta=frames.readings[specs[state][0]].lossPerMin>0;
+ visibleClock=c&&eta;visibleTelemetry=a&&(state===0||eta||(state===3&&cutting));
+ $('clock').style.display=visibleClock?'':'none';$('telemetry').style.display=visibleTelemetry?'':'none';
+ $('duration').textContent=state===0?'3 s / cikl.':'2 s / cikl.';
+ $('activity').textContent=['Skenuojama. Rodyklė nejuda, kol nėra ETA.','Gavyba stabili. ETA apskaičiuota.','Gavyba sustojusi. Abu indikatoriai nejuda.',cutting?'Kasama su pertrūkiais. ETA dar nėra.':'Trumpa gavybos pertrauka. Būsena išlieka RESUMING.','Rūdos liko 5 %. Gavyba tęsiasi, ETA žinoma.','Rūda išsekusi. Abu indikatoriai nejuda.'][state];
+ $('extraction').hidden=state!==3;$('extraction').textContent=cutting?'Imituoti gavybos pertrauką':'Atnaujinti gavybą';
+ $('extraction').setAttribute('aria-pressed',!cutting);draw();
+}
+function select(i){
+ state=i;cutting=true;t=0;last=performance.now();
+ let [name,,timing]=specs[i],r=frames.readings[name];$('timing').textContent=timing;
+ $('lcd').src=frames[name];$('lcd').alt=[name,r.ore,r.amount,'BASE '+r.base,r.percent,'LOSS / MIN '+r.rate,'EST. TIME LEFT '+r.eta].join(' · ');
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));sync();
+}
+function play(value){playing=value;last=performance.now();$('play').textContent=playing?'Ⅱ   Pristabdyti':'▶   Tęsti';draw()}
+function speed(){rate=Number($('speed').value);$('speedval').textContent=String(rate).replace('.',',')+'×'}
+$('speed').oninput=speed;$('normal').onclick=()=>{$('speed').value=1;speed()};
+$('play').onclick=()=>play(!playing);$('restart').onclick=()=>{t=0;last=performance.now();draw()};
+$('step').onclick=()=>{play(false);t+=50;draw()};
+$('showClock').onchange=$('showTelemetry').onchange=sync;
+$('extraction').onclick=()=>{cutting=!cutting;sync()};
+for(const b of $('modes').children)b.onclick=()=>{
+ const m=b.dataset.mode;$('showClock').checked=m==='both'||m==='clock';$('showTelemetry').checked=m==='both'||m==='telemetry';sync();
+};
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.target.tagName==='INPUT')return;
+ if(e.key===' '){e.preventDefault();play(!playing)}else if(e.key==='ArrowRight'){e.preventDefault();$('step').click()}
+ else if(/^[1-6]$/.test(e.key))select(Number(e.key)-1);
+});
+document.addEventListener('visibilitychange',()=>{last=performance.now()});
+function loop(now){if(playing&&!document.hidden){t+=Math.max(0,now-last)*rate;draw()}last=now;requestAnimationFrame(loop)}
+select(1);speed();requestAnimationFrame(loop);
+</script>
+</body></html>

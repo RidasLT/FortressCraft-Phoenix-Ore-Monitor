@@ -1,0 +1,14 @@
+root = true
+
+# Line endings are kept as they are in each file (see .gitattributes), so end_of_line is not set.
+[*]
+charset = utf-8
+trim_trailing_whitespace = false
+
+[*.{cs,ps1,psd1,hlsl,shader,py}]
+indent_style = space
+indent_size = 4
+
+[*.{yml,json,csproj,config,xml}]
+indent_style = space
+indent_size = 2

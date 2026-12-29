@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ore Monitor 0.4.0-dev.4, GPU kadrai</title>
+<style>
+/* The surround is a neutral mid grey, as in a grading room: glowing pictures look brighter on black and duller on white. */
+:root{--room:#343536;--well:#2b2c2d;--line:#505152;--ink:#f0efec;--dim:#bdbbb5;--old:#338ced;--new:#e76624;
+ --head:Bahnschrift,"DIN Alternate","Segoe UI Semibold",sans-serif;--body:"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+html{color-scheme:dark;scroll-behavior:smooth}
+body{margin:0;background:var(--room);color:var(--ink);font:16px/1.55 var(--body)}
+main{max-width:1240px;margin:0 auto;padding:clamp(24px,5vw,56px) clamp(16px,4vw,40px) 80px}
+h1,h2,h3,h4{font-family:var(--head);font-weight:600;font-stretch:87.5%;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,56px)}
+h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:12px}
+h3{font-size:21px}
+h4{font-size:16px;font-weight:500}
+p{margin:0 0 12px;max-width:72ch}
+a{color:inherit;text-decoration-color:var(--dim);text-underline-offset:3px}
+a:hover{text-decoration-color:currentColor}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.dim,small,figcaption{color:var(--dim)}
+nav{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:20px}
+section{padding-top:64px}
+section>h3{margin:44px 0 10px}
+img,canvas{display:block;max-width:100%}
+img{height:auto}
+figure{margin:0}
+figcaption{font-size:14px;padding-top:6px}
+.key{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:8px}
+.old .key,.key.old{background:var(--old)}.new .key,.key.new{background:var(--new)}
+button{font:inherit;color:var(--ink);background:none;border:1px solid var(--dim);border-radius:4px;padding:7px 16px;min-height:40px;cursor:pointer}
+button:hover{background:var(--well)}
+
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,2vw,24px);margin-top:20px}
+.pair .big{width:100%;aspect-ratio:4/3;object-fit:cover;background:#000}
+.side{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto 1fr;gap:6px 18px;align-items:start;margin-top:12px}
+.side .real{grid-row:span 3;background:#000}
+.side h3{display:flex;align-items:center}
+.side .share{font:600 30px/1.1 var(--head);font-stretch:87.5%}
+.note{font-size:14px;color:var(--dim);margin-top:12px}
+
+.walk-strip{border:0;padding:0;margin:26px 0 0;min-width:0}
+.walk-strip legend{padding:0;margin-bottom:8px}
+.stops{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.stops label{display:block;cursor:pointer;padding:5px;border-radius:3px;background:var(--well)}
+.stops input{position:absolute;opacity:0;pointer-events:none}
+.stops img{width:100%;aspect-ratio:4/3;object-fit:cover;margin-top:4px}
+.stops .m{display:block;text-align:center;font-family:var(--head)}
+.stops label:hover{background:#454647}
+.stops label:has(:checked){background:var(--ink);color:#1b1b1b}
+.stops label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:3px}
+
+.chart{margin-top:36px;position:relative}
+.chart h3{margin-bottom:2px}
+.legend{display:flex;gap:22px;flex-wrap:wrap;margin:6px 0 4px;font-size:14px}
+svg{display:block;width:100%;overflow:visible}
+svg text{fill:var(--dim);font:13px var(--body)}
+svg text.v{fill:var(--ink)}
+.grid{stroke:var(--line);stroke-width:1}
+.tip{position:absolute;pointer-events:none;background:#1f2021;border:1px solid var(--line);border-radius:4px;padding:8px 12px;font-size:14px;line-height:1.5;white-space:nowrap}
+.tip strong{font-variant-numeric:tabular-nums}
+.tip span{color:var(--dim)}
+
+.scroll{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px 18px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{color:var(--dim);font-weight:400;font-size:14px;vertical-align:bottom}
+tbody th{font-weight:600}
+td small{display:block}
+.num td,.num thead th:not(:first-child){text-align:right;white-space:nowrap}
+.chip{display:inline-block;width:26px;height:13px;border-radius:2px;margin-right:8px;vertical-align:-1px}
+details{margin-top:14px}
+summary{cursor:pointer;color:var(--dim)}
+summary:hover{color:var(--ink)}
+
+.player{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:28px;align-items:center;margin-top:16px}
+.player canvas{width:100%;background:#000}
+.player output{display:block;font:600 34px/1.1 var(--head);font-stretch:87.5%}
+input[type=range]{width:100%;accent-color:var(--ink);height:32px}
+
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.duo img{width:100%}
+.starts{display:grid;gap:26px;margin-top:20px}
+
+.films{list-style:none;padding:0;margin:20px 0 0}
+.films li{display:grid;grid-template-columns:200px 250px minmax(0,1fr);gap:24px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.films p{margin:4px 0 0;font-size:15px}
+.film{width:200px;height:150px;background:#000}
+.tape{width:100%;height:56px}
+
+.choice{display:flex;flex-wrap:wrap;gap:8px;border:0;padding:0;margin:16px 0}
+.choice label{border:1px solid var(--dim);border-radius:4px;padding:6px 14px;cursor:pointer}
+.choice input{position:absolute;opacity:0;pointer-events:none}
+.choice label:has(:checked){background:var(--ink);color:#1b1b1b;border-color:var(--ink)}
+.choice label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:3px}
+.kind{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:16px}
+.kind h4{grid-column:1/-1}
+.kind img{width:100%}
+
+.ores{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:18px;margin-top:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#000}
+.two img{width:100%;aspect-ratio:1}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px;margin-top:16px}
+.three img{width:100%}
+.wall{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:32px;align-items:start;margin-top:16px}
+.wall img{width:100%}
+code{font:13px/1.5 Consolas,monospace;overflow-wrap:anywhere;color:var(--dim)}
+ul.links{padding-left:20px}
+@media(max-width:900px){
+ .stops{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .player,.wall{grid-template-columns:1fr}
+ .films li{grid-template-columns:140px minmax(0,1fr)}
+ .film{width:140px;height:105px}
+ .tape{grid-column:1/-1}
+}
+@media(max-width:560px){
+ .side{grid-template-columns:1fr}
+ .side .real{grid-row:auto;order:3}
+ .kind{grid-template-columns:1fr 1fr}
+ .three{grid-template-columns:1fr 1fr}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Ore Monitor 0.4.0-dev.4</h1>
+<p style="margin-top:14px">dev.3 yra versija, kurią bandei žaidime. dev.4 yra naujoji. Čia rodomi „Unity“ GPU kadrai iš laboratorijos, sukurti tais pačiais failais, kurie yra galutiniame ZIP. Žaidime dev.4 dar nebandyta.</p>
+<nav aria-label="Skyriai"><a href="#ekranas">Ekranas</a><a href="#paleidimas">Paleidimas</a><a href="#led">LED juostos</a><a href="#garsas">Garsas</a><a href="#nepakeista">Nepakeista</a><a href="#failai">Failai</a></nav>
+</header>
+
+<section id="ekranas">
+<h2>Rodmenys blunka nuo 10 m ir išsijungia ties 35 m</h2>
+<div class="pair" aria-live="polite">
+ <figure class="old"><img class="big" data-near="dev3" alt=""><div class="side"><img class="real" data-real="dev3" alt=""><h3><span class="key"></span>dev.3</h3><div class="share" data-share="dev3"></div><div class="dim" data-part="dev3"></div></div></figure>
+ <figure class="new"><img class="big" data-near="dev4" alt=""><div class="side"><img class="real" data-real="dev4" alt=""><h3><span class="key"></span>dev.4</h3><div class="share" data-share="dev4"></div><div class="dim" data-part="dev4"></div></div></figure>
+</div>
+<fieldset class="walk-strip"><legend>Atstumas iki monitoriaus</legend><div class="stops">{{strip}}</div></fieldset>
+<p class="note">Didieji vaizdai priartinti taip, kad nuo 10 m prietaisas visada užimtų tą pačią kadro dalį. Iš 5 m telpa tik ekrano vidurys. Mažieji vaizdai yra tokio dydžio, kokį matai 4K ekrane be priartinimo. Tavo spalvų nuostatos ir vaizdo mastelis.</p>
+
+<div class="chart" id="light"><h3>Kiek ekrano šviesos mato žaidėjas</h3>
+<p class="dim">Išmatuota didžiuosiuose kadruose viršuje, su tavo spalvų nuostatomis. 100 % yra skaistis iš 5–10 m.</p>
+<div class="legend"><span><i class="key old"></i>dev.3</span><span><i class="key new"></i>dev.4</span></div>
+<svg role="img" aria-label="Ekrano šviesa pagal atstumą, dev.3 ir dev.4. Tie patys skaičiai yra lentelėje."></svg><div class="tip" hidden></div></div>
+<details><summary>Visi matavimai lentelėje</summary><div class="scroll"><table class="num"><thead><tr><th rowspan="2">Atstumas</th><th colspan="2">Tavo nuostatos</th><th colspan="2">Tavo nuostatos, priartinta</th><th colspan="2">Žaidimo nuostatos, 4K</th><th colspan="2">Žaidimo nuostatos, priartinta</th></tr><tr><th>dev.3</th><th>dev.4</th><th>dev.3</th><th>dev.4</th><th>dev.3</th><th>dev.4</th><th>dev.3</th><th>dev.4</th></tr></thead><tbody>{{lights}}</tbody></table></div><p class="note">Iki 3 % nuo 35 m yra matavimo triukšmas. dev.4 tuose kadruose nėra nė vieno taško, šviesesnio už visai išjungtą ekraną.</p></details>
+
+<h3>Kodėl laboratorija anksčiau rodė PASS</h3>
+<p>Ankstesnis bandymas matavo tiesinę šviesą pro teleobjektyvą, be žaidimo spalvų kreivės. Ta kreivė suspaudžia šviesius rodmenis, todėl iš 20 m akis vis dar matė daugiau nei 80 % šviesos, nors bandymas jau skelbė aiškų blukimą. Dabar matuojamas galutinis vaizdas, koks pasiekia akį. Su šiuo matavimu ir pats dev.3 gauna FAIL.</p>
+
+<h3>Kelias nuo 6 m iki 46 m ir atgal</h3>
+<div class="player"><canvas id="walk" width="400" height="300" role="img" aria-label="Kadrai einant nuo monitoriaus ir atgal"></canvas><div><output id="walk-at"></output><p class="dim" id="walk-part"></p><input id="walk-pos" type="range" min="0" max="59" value="0" aria-label="Vieta kelyje"><button type="button" id="walk-play">Leisti</button> <a href="{base}walk.webp" style="margin-left:16px">Atskira animacija</a></div></div>
+</section>
+
+<section id="paleidimas">
+<h2>Žalia atsiranda tik kartu su visais skaičiais</h2>
+<div class="starts">
+<figure><div class="duo"><img src="{base}start_active_before.webp" width="1040" height="780" alt="Paskutinis SCANNING kadras, juostos tamsios, vietoje skaičių brūkšneliai"><img src="{base}start_active_after.webp" width="1040" height="780" alt="Kitas kadras, žalios juostos, ACTIVE ir visi skaičiai"></div><figcaption>Kasėjas dirba. Du gretimi kadrai po {{active}} s nuo pastatymo.</figcaption></figure>
+<figure><div class="duo"><img src="{base}start_paused_before.webp" width="1040" height="780" alt="Paskutinis SCANNING kadras" loading="lazy"><img src="{base}start_paused_after.webp" width="1040" height="780" alt="Kitas kadras, geltonos juostos, PAUSED, nulis ir begalybė" loading="lazy"></div><figcaption>Kasėjas stovi. Du gretimi kadrai po {{paused}} s nuo pastatymo.</figcaption></figure>
+</div>
+<div class="scroll"><table><thead><tr><th>Kada baigiasi SCANNING</th><th>dev.3</th><th>dev.4</th></tr></thead><tbody>{{times}}</tbody></table></div>
+<p class="note">Lentelės laikai išmatuoti simuliacijoje su tikruoju moduliu, kadrai nufotografuoti GPU laboratorijoje. Abi versijos patikrintos tuo pačiu bandymu.</p>
+</section>
+
+<section id="led">
+<h2>Penkios animacijos, visos juostos kartu</h2>
+<p>Šalia kiekvienos animacijos nubrėžta kadruose išmatuota juostų spalva. Balta linija rodo dabartinį momentą, brūkšneliai – sekundes. Fotografuota 60 kadrų per sekundę, todėl laikas žinomas vieno kadro (17 ms) tikslumu. Visų keturių juostų šviesa tame pačiame kadre skiriasi ne daugiau kaip {{apart}} %.</p>
+<p>Bandymo viduryje žaidėjas nukeliamas toliau nei 35 m, todėl ekranas trumpam užgęsta. Juostų ciklas dėl to nepasikeičia.</p>
+<button type="button" id="films-play">Sustabdyti</button>
+<ul class="films">{{films}}</ul>
+
+<h3>5× emisija: lygi ar stipriausia ašyje</h3>
+<p>Lygi 5× emisija per visą juostą žaidimo spalvų kreivėje išblunka: žalia ir geltona tampa beveik baltos, raudona – rausva. Todėl dev.4 pasiekia 5× juostos ašyje, o krašte lieka dev.3 stiprumas. Vidutiniškai juosta šviečia apie 2,4 karto stipriau. Kuris variantas liks, sprendi tu.</p>
+<fieldset class="choice" aria-label="Aplinka"><label><input type="radio" name="g" value="dark" checked>Tamsoje</label><label><input type="radio" name="g" value="bright">Šviesoje</label><label><input type="radio" name="g" value="ownbright">Šviesoje, tavo nuostatos</label></fieldset>
+{{glows}}
+<div class="scroll"><table><thead><tr><th>Spalva</th><th>dev.3 emisija</th><th>Atskaitos emisija</th><th>dev.4 emisija ašyje</th><th>dev.3 vaizde</th><th>5× per visą juostą</th><th>dev.4 vaizde</th></tr></thead><tbody>{{emission}}</tbody></table></div>
+<p class="note">Emisija tiesinė (R; G; B), nuskaityta iš veikiančios medžiagos. Spalvos vaizde yra visos juostos vidurkis tamsoje iš 3 m. Raudonai atskaita patikslinta, nes dev.3 raudona, sustiprinta penkis kartus, virstų oranžine: {{orange}}.</p>
+</section>
+
+<section id="garsas">
+<h2>Kiekviena būsena groja savo failą 100 % garsumu</h2>
+<div class="scroll"><table><thead><tr><th>Būsena</th><th>Atpažintas failas</th><th>Sutapimas</th><th>Panašiausias kitas failas</th><th>Garsumas</th><th>Girdima iki</th><th>Kartojama</th></tr></thead><tbody>{{sounds}}</tbody></table></div>
+<p class="note">Įrašytas „Unity“ garso išėjimas palygintas su keturiais tavo WAV failais. 1 reiškia tą patį garsą.</p>
+<div class="chart" id="loud"><h3>Kaip garsiai girdima iš 3 m</h3>
+<p class="dim">Lygis vienoje ausyje, dB(A) nuo didžiausio galimo. Dešiniau reiškia garsiau.</p>
+<div class="legend"><span><i class="key old"></i>dev.3</span><span><i class="key new"></i>dev.4</span></div>
+<svg role="img" aria-label="Keturių garsų lygis iš 3 m, dev.3 ir dev.4"></svg></div>
+<p style="margin-top:16px">Versijoje dev.3 DEPLETED iš 3 m buvo maždaug 20 dB garsesnis už ACTIVE. Todėl galėjo atrodyti, kad girdimas tik BS_Depleted.wav. Tikro žaidimo garso maišytuvo laboratorijoje nėra, tai lieka tavo bandymui.</p>
+</section>
+
+<section id="nepakeista">
+<h2>Kas liko kaip buvę</h2>
+<h3>Vienuolika rūdų piktogramų</h3>
+<p>Kairėje tavo originalas, dešinėje tas pats monitoriaus ekrane.</p>
+<div class="ores">{{ores}}</div>
+<h3>Skaičių kaita per 150 ms</h3>
+<p>Seni skaičiai pritemsta, nauji pašviesėja. Tarpinių reikšmių nėra.</p>
+<div class="three">{{steps}}</div>
+<h3>Šešios rūdos pusės</h3>
+<div class="three">{{faces}}</div>
+<h3>Šimtas monitorių viename vaizde</h3>
+<div class="wall"><img src="{base}wall.webp" width="1880" height="1880" alt="Šimtas monitorių ant sienos" loading="lazy"><div class="scroll" style="margin:0"><table class="num"><thead><tr><th>Monitorių</th><th>4K kadras pailgėja</th><th>LED animacija prideda</th><th>modulio darbas kadre</th><th>miegant</th></tr></thead><tbody>{{perf}}</tbody></table><p class="note">RTX 4090, i9-10900K, „GPU Resident Drawer“ įjungtas. Kadro laiko matavimo paklaida iki ±0,3 ms, todėl maži skaičiai gali būti ir neigiami.</p></div></div>
+</section>
+
+<section id="failai">
+<h2>Failai</h2>
+<ul class="links">
+<li><a href="STAGE_4_R3_REPORT_LT.md">Galutinė ataskaita</a></li>
+<li><a href="../releases/testing/v0.4.0-dev.4/OWNER_INSTRUCTIONS_LT.md">Bandymo žaidime instrukcija</a></li>
+<li><a href="STAGE_4_R3_ROOT_CAUSE_ANALYSIS.md">Priežasčių analizė</a></li>
+<li><a href="STAGE_4_R3_AUDIO_VERIFICATION.md">Garso patikra</a></li>
+<li><a href="STAGE_4_R3_PERFORMANCE.md">Greitaveika</a></li>
+<li><a href="STAGE_4_R3_PROGRESS.md">Darbų eiga</a></li>
+<li><a href="../logs/IVR3/evidence-zip.json">Kiekvieno vaizdo pirminis kadras ir jo SHA-256</a></li>
+</ul>
+<p>Ridas.OreMonitor-0.4.0-dev.4.zip<br><code>{{zip}}</code></p>
+<p>plugin_Ridas.OreMonitor.dll<br><code>{{plugin}}</code></p>
+</section>
+</main>
+<script type="application/json" id="data">{{data}}</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent),base='{base}',$=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)];
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,fmt=(v,n=0)=>v.toFixed(n).replace('-','−').replace('.',','),metres=v=>fmt(v,v%1?1:0)+' m';
+const NS='http://www.w3.org/2000/svg',svg=(n,a,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e};
+let chosen=25;
+
+// Distance: pictures, readings and the marker in the chart
+function choose(d){
+ chosen=d;const id=String(Math.round(d*10)).padStart(3,'0'),i=D.stops.indexOf(d);
+ for(const v of ['dev3','dev4']){
+  const name=v==='dev3'?'dev.3':'dev.4',near=$(`[data-near=${v}]`),real=$(`[data-real=${v}]`);
+  near.src=base+`near_${id}_${v}.webp`;near.alt=`${name} iš ${metres(d)}, priartinta`;
+  real.src=base+`real_${id}_${v}.webp`;real.alt=`${name} iš ${metres(d)}, natūralus dydis`;
+  const off=v==='dev4'&&d>=35;
+  $(`[data-share=${v}]`).textContent=off?'išjungta':D.light[v][i]+' % šviesos';
+  $(`[data-part=${v}]`).textContent=off?'Rodmenų komponentas išjungtas iš '+metres(d):(v==='dev3'&&d>=40?'Rodmenų komponentas vis dar įjungtas iš ':'Rodmenų komponentas įjungtas iš ')+metres(d);
+ }
+ drawLight();
+}
+$$('[name=d]').forEach(e=>e.addEventListener('change',()=>choose(+e.value/10)));
+function natural(){$$('.real').forEach(e=>e.style.width=228/devicePixelRatio+'px')}
+natural();addEventListener('resize',natural);
+
+// Line chart
+let hover=null;
+function drawLight(){
+ const box=$('#light'),s=$('svg',box),W=box.clientWidth,H=Math.max(230,Math.min(320,W*.3)),l=46,r=14,t=12,b=30,x=v=>l+(v-5)/40*(W-l-r),y=v=>t+(1-Math.max(0,Math.min(100,v))/100)*(H-t-b);
+ s.replaceChildren();s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.style.height=H+'px';
+ for(const v of [0,25,50,75,100]){s.append(svg('line',{class:'grid',x1:l,x2:W-r,y1:y(v),y2:y(v)}),svg('text',{x:l-8,y:y(v)+4,'text-anchor':'end'},v+' %'))}
+ for(let v=5;v<=45;v+=W<520?10:5)s.append(svg('text',{x:x(v),y:H-8,'text-anchor':'middle'},v+' m'));
+ s.append(svg('line',{x1:x(35),x2:x(35),y1:t,y2:H-b,stroke:'var(--dim)','stroke-width':1.5,'stroke-dasharray':'6 4'}),svg('text',{x:x(35)+8,y:t+16},W<700?'35 m':'nuo 35 m dev.4 rodmenys išjungti'));
+ const at=hover??chosen,i=D.stops.indexOf(at);
+ s.append(svg('line',{x1:x(at),x2:x(at),y1:t,y2:H-b,stroke:'var(--ink)','stroke-width':1}));
+ for(const [v,c] of [['dev3','--old'],['dev4','--new']])s.append(svg('polyline',{points:D.stops.map((d,n)=>x(d)+','+y(D.light[v][n])).join(' '),fill:'none',stroke:`var(${c})`,'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));
+ for(const [v,c] of [['dev3','--old'],['dev4','--new']])s.append(svg('circle',{cx:x(at),cy:y(D.light[v][i]),r:5,fill:`var(${c})`,stroke:'var(--room)','stroke-width':2}));
+ if(hover==null){const n=D.stops.indexOf(20);s.append(svg('text',{class:'v',x:x(20)+8,y:y(D.light.dev3[n])-6},'dev.3'),svg('text',{class:'v',x:x(20)-10,y:y(D.light.dev4[n])+16,'text-anchor':'end'},'dev.4'))}
+ const tip=$('.tip',box);tip.hidden=hover==null;
+ if(hover!=null){
+  tip.replaceChildren();const head=document.createElement('div');head.textContent=metres(at);tip.append(head);
+  for(const [v,n,c] of [['dev3','dev.3','old'],['dev4','dev.4','new']]){const row=document.createElement('div'),k=document.createElement('i'),q=document.createElement('strong'),z=document.createElement('span');k.className='key '+c;q.textContent=D.light[v][i]+' %';z.textContent=' '+n;row.append(k,q,z);tip.append(row)}
+  const left=x(at)+14;tip.style.left=(left+tip.offsetWidth>W?x(at)-14-tip.offsetWidth:left)+'px';tip.style.top=s.offsetTop+t+24+'px';
+ }
+ s._at=px=>D.stops.reduce((a,d)=>Math.abs(x(d)-px)<Math.abs(x(a)-px)?d:a);
+}
+{const s=$('#light svg');const at=e=>s._at(e.clientX-s.getBoundingClientRect().left);
+ s.addEventListener('pointermove',e=>{const d=at(e);if(d!==hover){hover=d;drawLight()}});s.addEventListener('pointerleave',()=>{hover=null;drawLight()});
+ s.addEventListener('click',e=>{const d=D.shown.reduce((a,v)=>Math.abs(v-at(e))<Math.abs(a-at(e))?v:a);const r=$(`[name=d][value="${String(Math.round(d*10)).padStart(3,'0')}"]`);r.checked=true;choose(d)})}
+
+// Dumbbells: the same sound in both versions
+function drawLoud(){
+ const box=$('#loud'),s=$('svg',box),W=box.clientWidth,row=46,l=W<520?112:140,r=20,H=D.bells.length*row+34,lo=-55,hi=-20,x=v=>l+(v-lo)/(hi-lo)*(W-l-r);
+ s.replaceChildren();s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.style.height=H+'px';
+ for(let v=lo;v<=hi;v+=W<520?10:5)s.append(svg('line',{class:'grid',x1:x(v),x2:x(v),y1:0,y2:H-28}),svg('text',{x:x(v),y:H-8,'text-anchor':'middle'},fmt(v)));
+ D.bells.forEach((q,n)=>{const y=n*row+row/2+4;
+  s.append(svg('text',{class:'v',x:0,y:y+4},q.name),svg('line',{x1:x(q.dev3),x2:x(q.dev4),y1:y,y2:y,stroke:'var(--dim)','stroke-width':2}));
+  for(const [v,c,a,o] of [['dev3','--old','end',-11],['dev4','--new','start',11]])s.append(svg('circle',{cx:x(q[v]),cy:y,r:6,fill:`var(${c})`,stroke:'var(--room)','stroke-width':2}),svg('text',{class:'v',x:x(q[v])+o,y:y+4,'text-anchor':a},fmt(q[v],1)));
+ });
+}
+
+// Frame sheets
+const sheet=f=>{const i=new Image();i.src=base+f.sheet;return i};
+const cell=(c,img,f,n)=>{if(img.complete&&img.naturalWidth)c.getContext('2d').drawImage(img,n%f.cols*f.w,Math.floor(n/f.cols)*f.h,f.w,f.h,0,0,c.width,c.height)};
+{const f=D.walk,img=sheet(f),c=$('#walk'),pos=$('#walk-pos'),play=$('#walk-play');let run=null,far=f.metres.indexOf(Math.max(...f.metres));
+ const show=()=>{const n=+pos.value;cell(c,img,f,n);$('#walk-at').textContent=metres(f.metres[n]);$('#walk-part').textContent=(n<=far?'Tolsta. ':'Grįžta. ')+(f.metres[n]>=35?'Rodmenų komponentas išjungtas, juostos šviečia.':'Rodmenų komponentas įjungtas.');pos.setAttribute('aria-valuetext',metres(f.metres[n]))};
+ const stop=()=>{clearInterval(run);run=null;play.textContent='Leisti'};
+ img.onload=show;pos.oninput=()=>{stop();show()};show();
+ play.onclick=()=>{if(run)return stop();play.textContent='Sustabdyti';run=setInterval(()=>{pos.value=(+pos.value+1)%f.n;show()},f.ms)};}
+{const all=$$('.film').map(c=>{const f=D.leds[c.dataset.film],img=sheet(f);img.onload=()=>draw();return {c,f,img,tape:$(`.tape[data-film=${c.dataset.film}]`),last:-1}}),button=$('#films-play'),past=1,ahead=5;let t=0,from=null,going=!calm;
+ function draw(){for(const q of all){
+   const n=Math.floor(t*1000/q.f.ms)%q.f.n;cell(q.c,q.img,q.f,n);
+   const k=q.tape,w=Math.round(k.clientWidth*devicePixelRatio),h=Math.round(56*devicePixelRatio);if(!w)continue;if(k.width!==w||k.height!==h){k.width=w;k.height=h}
+   const g=k.getContext('2d'),s=w/(past+ahead),step=q.f.ms/1000,bar=h*.68;g.clearRect(0,0,w,h);
+   for(let i=Math.floor((t-past)/step);i*step<t+ahead;i++){if(i<0)continue;g.fillStyle=q.f.tape[i%q.f.n];const a=Math.floor((i*step-t+past)*s),b=Math.floor(((i+1)*step-t+past)*s);g.fillRect(a,0,b-a,bar)}
+   g.fillStyle='#bdbbb5';for(let i=Math.max(0,Math.ceil(t-past));i<t+ahead;i++)g.fillRect(Math.round((i-t+past)*s),bar+3*devicePixelRatio,Math.max(1,devicePixelRatio),h*.16);
+   g.fillStyle='#f0efec';g.fillRect(Math.round(past*s)-devicePixelRatio,0,2*devicePixelRatio,h);
+ }}
+ const tick=now=>{if(!going)return;if(from==null)from=now-t*1000;t=(now-from)/1000;draw();requestAnimationFrame(tick)};
+ const label=()=>button.textContent=going?'Sustabdyti':'Leisti';
+ button.onclick=()=>{going=!going;from=null;label();if(going)requestAnimationFrame(tick)};label();draw();if(going)requestAnimationFrame(tick);addEventListener('resize',draw);}
+$$('[name=g]').forEach(e=>e.addEventListener('change',()=>$$('[data-glow]').forEach(i=>i.src=base+`glow_${e.value}_${i.dataset.glow}.webp`)));
+new ResizeObserver(()=>{drawLight();drawLoud()}).observe($('main'));choose(chosen);drawLoud();
+</script>
+</body>
+</html>

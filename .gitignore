@@ -1,0 +1,52 @@
+# Generated output
+build/
+obj/
+bin/
+__pycache__/
+*.pyc
+*.log
+.vs/
+.idea/
+.vscode/
+
+# Unity: only Assets, Packages and ProjectSettings are source. The rest is a cache of the editor.
+unity/OreMonitorAssetProject/Library/
+unity/OreMonitorAssetProject/Temp/
+unity/OreMonitorAssetProject/Logs/
+unity/OreMonitorAssetProject/UserSettings/
+unity/OreMonitorAssetProject/temp_inspect*
+# Early bundle output of Stage III, rebuilt from the Unity project
+unity/AssetBundles/
+
+# Kept only on the author's PC: backups, raw logs, retired experiments (see docs/README.md)
+backups/
+logs/
+archive/
+
+# Packages and their release texts are GitHub Release assets, not repository files.
+# releases/README.md lists every package, its state and its checksum.
+releases/*
+!releases/README.md
+*.zip
+
+# Large originals kept on the author's PC. Optimised copies are in docs/images/
+assets/renders/
+assets/experiments/
+assets/review_only/
+# Blender saves the last used folders inside its compressed .blend files, including a personal path. Kept only on the author's PC.
+*.blend
+*.blend1
+
+# Third-party programs kept only on the author's PC (Blender 4.5.18 LTS, embedded Python)
+tools/Blender/
+tools/python/
+tools/*.zip
+tools/*.sha256
+
+# Personal settings and secrets
+*.cfg
+.env
+.env.*
+*.pem
+*.key
+*.pfx

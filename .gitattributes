@@ -1,0 +1,15 @@
+# Every file is stored byte for byte. Line endings differ between files (most scripts use CRLF, most sources LF),
+# and pinned SHA-256 values of bundles, faces and pictures depend on the exact bytes. Never enable conversion.
+* -text
+*.png binary
+*.gif binary
+*.jpg binary
+*.webp binary
+*.wav binary
+*.fbx binary
+*.glb binary
+*.blend binary
+*.bin binary
+*.asset -text
+*.hlsl linguist-language=HLSL
+*.shader linguist-language=ShaderLab

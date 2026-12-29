@@ -1,0 +1,180 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+public class InspectAssetBundle : EditorWindow
+{
+    [MenuItem("Tools/Inspect AssetBundle")]
+    public static void Inspect()
+    {
+        // Use absolute path from project root parent
+        string bundlePath = Path.Combine(Application.dataPath, "..", "..", "AssetBundles", "oremonitor_assets");
+        Debug.Log("=== AssetBundle Inspector ===");
+        Debug.Log("Bundle path: " + bundlePath);
+        Debug.Log("File exists: " + File.Exists(bundlePath));
+        
+        if (!File.Exists(bundlePath))
+        {
+            Debug.LogError("Bundle not found!");
+            // Try alternate path
+            bundlePath = "E:/AI-Projects/FortressCraft-Phoenix-Ore-Monitor/unity/AssetBundles/oremonitor_assets";
+            Debug.Log("Trying: " + bundlePath + " -> " + File.Exists(bundlePath));
+        }
+        
+        if (!File.Exists(bundlePath)) return;
+        
+        Debug.Log("Bundle file size: " + new FileInfo(bundlePath).Length + " bytes (" + (new FileInfo(bundlePath).Length/1024) + " KB)");
+        
+        var bundle = AssetBundle.LoadFromFile(bundlePath);
+        if (bundle == null)
+        {
+            Debug.LogError("Failed to load bundle!");
+            return;
+        }
+        
+        string[] assetNames = bundle.GetAllAssetNames();
+        Debug.Log("\n--- Bundle Info ---");
+        Debug.Log("Asset count: " + assetNames.Length);
+        
+        Debug.Log("\n--- All Asset Names ---");
+        foreach (var name in assetNames)
+        {
+            Debug.Log("  Asset: " + name);
+        }
+        
+        // Load manifest
+        var manifestPath = bundlePath + ".manifest";
+        if (File.Exists(manifestPath))
+        {
+            Debug.Log("\n--- Manifest Dependencies ---");
+            var manifestBundle = AssetBundle.LoadFromFile(manifestPath);
+            if (manifestBundle != null)
+            {
+                var abManifest = manifestBundle.LoadAsset<UnityEngine.AssetBundleManifest>("AssetBundleManifest");
+                if (abManifest != null)
+                {
+                    var deps = abManifest.GetAllDependencies("oremonitor_assets");
+                    Debug.Log("Direct dependencies: " + deps.Length);
+                    foreach (var dep in deps)
+                    {
+                        Debug.Log("  Direct dep: " + dep);
+                    }
+                }
+                manifestBundle.Unload(false);
+            }
+        }
+        
+        // Load and inspect prefab
+        Debug.Log("\n--- Loading Prefab ---");
+        var prefab = bundle.LoadAsset<GameObject>("OreMonitor");
+        if (prefab != null)
+        {
+            Debug.Log("Prefab loaded: " + prefab.name);
+            Debug.Log("Children: " + prefab.transform.childCount);
+            
+            var renderers = prefab.GetComponentsInChildren<MeshRenderer>(true);
+            Debug.Log("MeshRenderers: " + renderers.Length);
+            
+            var matNames = new System.Collections.Generic.HashSet<string>();
+            var textureRefs = new System.Collections.Generic.List<string>();
+            
+            foreach (var r in renderers)
+            {
+                Debug.Log("  " + r.gameObject.name + " -> " + r.sharedMaterials.Length + " mat(s)");
+                if (r.sharedMaterials != null)
+                {
+                    foreach (var m in r.sharedMaterials)
+                    {
+                        if (m != null)
+                        {
+                            matNames.Add(m.name);
+                            Debug.Log("    Mat: " + m.name + " | Shader: " + m.shader?.name);
+                            
+                            if (m.shader != null)
+                            {
+                                int propCount = m.shader.GetPropertyCount();
+                                for (int p = 0; p < propCount; p++)
+                                {
+                                    var propName = m.shader.GetPropertyName(p);
+                                    try
+                                    {
+                                        var tex = m.GetTexture(propName);
+                                        if (tex != null)
+                                        {
+                                            Debug.Log("      TexProp[" + propName + "] = " + tex.name);
+                                            textureRefs.Add(m.name + "/" + propName + " -> " + tex.name);
+                                        }
+                                    }
+                                    catch (Exception ex)
+                                    {
+                                        Debug.Log("      TexProp[" + propName + "] = ERROR: " + ex.Message);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            
+            Debug.Log("\n--- Unique Materials in Prefab ---");
+            foreach (var name in matNames)
+            {
+                Debug.Log("  " + name);
+            }
+            
+            Debug.Log("\n--- Texture References in Prefab Materials ---");
+            foreach (var refStr in textureRefs)
+            {
+                Debug.Log("  " + refStr);
+            }
+            
+            // Check material asset files
+            Debug.Log("\n--- Material Asset Files ---");
+            foreach (var matName in matNames)
+            {
+                var matPath = "Assets/Materials/" + matName + ".mat";
+                var matFile = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+                if (matFile != null)
+                {
+                    Debug.Log("  Asset: " + matName);
+                    if (matFile.shader != null)
+                    {
+                        int propCount = matFile.shader.GetPropertyCount();
+                        for (int p = 0; p < propCount; p++)
+                        {
+                            var propName = matFile.shader.GetPropertyName(p);
+                            try
+                            {
+                                var tex = matFile.GetTexture(propName);
+                                if (tex != null)
+                                {
+                                    Debug.Log("    [" + propName + "] = " + tex.name);
+                                }
+                                else
+                                {
+                                    Debug.Log("    [" + propName + "] = (empty)");
+                                }
+                            }
+                            catch
+                            {
+                                Debug.Log("    [" + propName + "] = N/A");
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    Debug.LogWarning("  NOT FOUND at: " + matPath);
+                }
+            }
+        }
+        else
+        {
+            Debug.LogError("Failed to load prefab!");
+        }
+        
+        bundle.Unload(false);
+        Debug.Log("\n=== Inspection Complete ===");
+    }
+}

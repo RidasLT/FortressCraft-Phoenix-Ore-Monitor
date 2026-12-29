@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ArrayOfTerrainDataEntry>
+  <TerrainDataEntry>
+    <Key>Ridas.OreMonitor.Block</Key>
+    <Name>Ore Monitor (mounted)</Name>
+    <IconName>Ridas.OreMonitor</IconName>
+    <Description>Ore Monitor | Observed ore units. Dig to recover.</Description>
+    <LayerType>PrimaryTerrain</LayerType>
+    <TopTexture>168</TopTexture>
+    <SideTexture>168</SideTexture>
+    <BottomTexture>168</BottomTexture>
+    <GUITexture>168</GUITexture>
+    <Hardness>1</Hardness>
+    <Hidden>true</Hidden>
+    <isSolid>false</isSolid>
+    <isTransparent>true</isTransparent>
+    <isPassable>true</isPassable>
+    <isPaintable>false</isPaintable>
+    <hasObject>true</hasObject>
+    <hasEntity>true</hasEntity>
+    <Category>Machine</Category>
+    <ItemDroppedOnDig>true</ItemDroppedOnDig>
+    <TypeDroppedOnDig>Ridas.OreMonitor.Item</TypeDroppedOnDig>
+    <QuantityDroppedOnDig>1</QuantityDroppedOnDig>
+    <tags><tag>Voxel</tag><tag>Machinery</tag></tags>
+  </TerrainDataEntry>
+</ArrayOfTerrainDataEntry>

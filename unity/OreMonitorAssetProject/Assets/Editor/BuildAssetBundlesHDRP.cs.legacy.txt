@@ -1,0 +1,600 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+/// <summary>
+/// Stage III (v0.3.0-dev.2): Ore Monitor HDRP AssetBundle Build Script
+/// 
+/// Correct material mapping (7 materials per MODEL_SPECIFICATION.md):
+///   1. OM | Armour atlas  -> MainHousing, RearMount, FrontFrame, Fasteners, 
+///                              LampBezels, OrangeTrim, VentilationDetails
+///   2. OM | Display       -> DisplaySurface (dynamic emissive)
+///   3. OM | AR cover      -> DisplayGlass (transparent, roughness 0.12, alpha 0.055)
+///   4. OM | LED Left      -> Indicator_Left  (independent green indicator)
+///   5. OM | LED Right     -> Indicator_Right (independent green indicator)
+///   6. OM | LED Top       -> Indicator_Top   (independent green indicator)
+///   7. OM | LED Bottom    -> Indicator_Bottom(independent green indicator)
+/// 
+/// All materials use HDRP/Lit shader.
+/// </summary>
+public class BuildAssetBundlesHDRP : EditorWindow
+{
+    private static readonly string kProjectRoot = Application.dataPath.Replace("/Assets", "");
+    private static readonly string kAssetBundleOutputDir = Path.Combine(kProjectRoot, "..", "AssetBundles");
+    private const string kAssetBundleName = "oremonitor_assets";
+
+    [MenuItem("Tools/Ore Monitor/HDRI - Full Build Pipeline")]
+    public static void FullBuildPipeline()
+    {
+        Debug.Log("[OreMonitor HDRP] === Starting Full Build Pipeline v0.3.0-dev.2 ===");
+
+        try
+        {
+            ImportModel();
+            AssetDatabase.Refresh();
+            EditorUtility.DisplayProgressBar("Building...", "1/6: Model Import", 0.17f);
+
+            // HDRP pipeline setup skipped — game handles render pipeline at runtime.
+            // Materials use Shader.Find("HDRP/Lit") which resolves correctly in-game.
+            AssetDatabase.Refresh();
+            EditorUtility.DisplayProgressBar("Building...", "2/6: HDRP Setup (skipped)", 0.33f);
+
+            CreateHDRPMaterials();
+            AssetDatabase.Refresh();
+            EditorUtility.DisplayProgressBar("Building...", "3/6: HDRP Materials", 0.50f);
+
+            BuildPrefab();
+            AssetDatabase.Refresh();
+            EditorUtility.DisplayProgressBar("Building...", "4/6: Prefab", 0.67f);
+
+            BuildAssetBundle();
+            EditorUtility.DisplayProgressBar("Building...", "5/6: AssetBundle", 0.83f);
+
+            TestAssetBundleLoad();
+            EditorUtility.DisplayProgressBar("Building...", "6/6: Test Load", 1.0f);
+
+            Debug.Log("[OreMonitor HDRP] === Full Build Pipeline COMPLETE ===");
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("[OreMonitor HDRP] Build pipeline failed: " + e.Message);
+            Debug.LogError(e.StackTrace);
+        }
+        finally
+        {
+            EditorUtility.ClearProgressBar();
+        }
+    }
+
+    // ============ STEP 1: Model Import ============
+    private static void ImportModel()
+    {
+        Debug.Log("[OreMonitor HDRP] Importing model...");
+
+        string fbxPath = "Assets/Models/OreMonitor.fbx";
+        if (!File.Exists(fbxPath))
+        {
+            Debug.LogError("[OreMonitor HDRP] FBX not found: " + fbxPath);
+            return;
+        }
+
+        AssetDatabase.ImportAsset(fbxPath, ImportAssetOptions.ForceUpdate);
+
+        ModelImporter importer = AssetImporter.GetAtPath(fbxPath) as ModelImporter;
+        if (importer == null)
+        {
+            Debug.LogError("[OreMonitor HDRP] Could not get ModelImporter.");
+            return;
+        }
+
+        importer.globalScale = 0.001f;
+        importer.importBlendShapes = false;
+        importer.importCameras = false;
+        importer.importLights = false;
+        importer.materialImportMode = ModelImporterMaterialImportMode.None;
+        importer.animationCompression = ModelImporterAnimationCompression.Off;
+        importer.keepQuads = true;
+        importer.meshCompression = ModelImporterMeshCompression.Medium;
+        importer.optimizeMeshPolygons = false;
+        importer.preserveHierarchy = true;
+        importer.addCollider = false;
+        importer.isReadable = true;
+
+        string[] textureFiles = { "OM_BaseColor.png", "OM_Metallic.png", "OM_Roughness.png", "OM_NormalGL.png", "OM_HDRP_Mask.png" };
+        foreach (var texName in textureFiles)
+        {
+            string texPath = "Assets/Textures/" + texName;
+            TextureImporter texImporter = AssetImporter.GetAtPath(texPath) as TextureImporter;
+            if (texImporter != null)
+            {
+                texImporter.maxTextureSize = 2048;
+                texImporter.textureCompression = TextureImporterCompression.Uncompressed;
+                texImporter.isReadable = false;
+
+                if (texName == "OM_NormalGL.png")
+                {
+                    texImporter.sRGBTexture = false;
+                    texImporter.textureType = TextureImporterType.NormalMap;
+                }
+                else
+                {
+                    texImporter.sRGBTexture = true;
+                    texImporter.textureType = TextureImporterType.Default;
+                }
+                texImporter.SaveAndReimport();
+            }
+        }
+
+        importer.SaveAndReimport();
+        Debug.Log("[OreMonitor HDRP] Model import complete.");
+    }
+
+    // ============ STEP 2: HDRP Pipeline Setup ============
+    // NOTE: Pipeline setup skipped in Editor — the game's HDRP handles it at runtime.
+    // Materials are created with Shader.Find("HDRP/Lit") which resolves in-game.
+
+    // ============ STEP 3: Create 7 HDRP Materials ============
+    private static void CreateHDRPMaterials()
+    {
+        Debug.Log("[OreMonitor HDRP] Creating 7 HDRP materials...");
+
+        string baseColor = "Assets/Textures/OM_BaseColor.png";
+        string metallic = "Assets/Textures/OM_Metallic.png";
+        string roughness = "Assets/Textures/OM_Roughness.png";
+        string normal = "Assets/Textures/OM_NormalGL.png";
+
+        // 1. OM | Armour atlas — dark graphite body
+        CreateHDRPMaterial("Mat_OreMonitor_Armour", baseColor, metallic, roughness, normal,
+            new Color(0.12f, 0.12f, 0.14f), 0.85f, 0.30f, 0.0f,
+            false, 0.0f);
+        Debug.Log("[OreMonitor HDRP] 1/7: OM | Armour atlas");
+
+        // 2. OM | Display - dynamic UV0 — emissive display surface
+        CreateHDRPMaterial("Mat_OreMonitor_Display", baseColor, metallic, roughness, null,
+            new Color(0.02f, 0.05f, 0.08f), 0.10f, 0.10f, 0.25f,
+            false, 0.0f);
+        Debug.Log("[OreMonitor HDRP] 2/7: OM | Display - dynamic UV0 (emissive)");
+
+        // 3. OM | AR cover — transparent glass (alpha 0.055, roughness 0.12 -> smoothness 0.88)
+        CreateHDRPMaterial("Mat_OreMonitor_Glass", baseColor, metallic, roughness, normal,
+            new Color(0.90f, 0.92f, 0.95f), 0.05f, 0.88f, 0.0f,
+            true, 0.055f);
+        Debug.Log("[OreMonitor HDRP] 3/7: OM | AR cover (DisplayGlass, alpha 0.055)");
+
+        // 4-7. OM | LED Left/Right/Top/Bottom — independent green indicators
+        CreateHDRPMaterial("Mat_OreMonitor_LED_Left", baseColor, metallic, roughness, null,
+            new Color(0.0f, 0.90f, 0.25f), 0.0f, 0.0f, 1.0f,
+            false, 0.0f);
+        CreateHDRPMaterial("Mat_OreMonitor_LED_Right", baseColor, metallic, roughness, null,
+            new Color(0.0f, 0.90f, 0.25f), 0.0f, 0.0f, 1.0f,
+            false, 0.0f);
+        CreateHDRPMaterial("Mat_OreMonitor_LED_Top", baseColor, metallic, roughness, null,
+            new Color(0.0f, 0.90f, 0.25f), 0.0f, 0.0f, 1.0f,
+            false, 0.0f);
+        CreateHDRPMaterial("Mat_OreMonitor_LED_Bottom", baseColor, metallic, roughness, null,
+            new Color(0.0f, 0.90f, 0.25f), 0.0f, 0.0f, 1.0f,
+            false, 0.0f);
+        Debug.Log("[OreMonitor HDRP] 4/7: OM | LED Left");
+        Debug.Log("[OreMonitor HDRP] 5/7: OM | LED Right");
+        Debug.Log("[OreMonitor HDRP] 6/7: OM | LED Top");
+        Debug.Log("[OreMonitor HDRP] 7/7: OM | LED Bottom");
+
+        Debug.Log("[OreMonitor HDRP] All 7 HDRP materials created.");
+    }
+
+    private static void CreateHDRPMaterial(string name, string baseMapPath, string metallicMapPath,
+        string roughnessMapPath, string normalMapPath, Color baseColor,
+        float metallic, float smoothness, float emissiveIntensity,
+        bool transparent, float alpha)
+    {
+        string matPath = "Assets/Materials/" + name + ".mat";
+        if (File.Exists(matPath)) File.Delete(matPath);
+
+        // Use HDRP/Lit shader
+        string shaderName = "HDRP/Lit";
+        Shader hdrpShader = Shader.Find(shaderName);
+
+        if (hdrpShader == null)
+        {
+            Debug.LogWarning("[OreMonitor HDRP] " + shaderName + " not found, falling back to Standard");
+            hdrpShader = Shader.Find("Standard");
+        }
+
+        var material = new Material(hdrpShader);
+
+        // Ensure textures are imported before loading
+        ImportTexturesIfNeeded();
+
+        // Color and scalar properties
+        material.color = baseColor;
+        material.SetFloat("_Metallic", metallic);
+        material.SetFloat("_Glossiness", smoothness);
+
+        // Emissive
+        if (emissiveIntensity > 0)
+        {
+            material.EnableKeyword("_EMISSION");
+            material.SetColor("_EmissionColor", baseColor * emissiveIntensity);
+        }
+
+        // Transparency (for DisplayGlass)
+        if (transparent)
+        {
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.One);
+            material.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.Zero);
+            material.SetInt("_ZWrite", 0);
+            material.DisableKeyword("_ALPHATEST_ON");
+            material.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        }
+
+        // Texture maps — use Standard shader property names (reliable in Editor context)
+        Texture2D texBase = AssetDatabase.LoadAssetAtPath<Texture2D>(baseMapPath);
+        if (texBase != null)
+        {
+            material.SetTexture("_MainTex", texBase);
+            Debug.Log("[OreMonitor HDRP] " + name + ": assigned BaseMap");
+        }
+        else
+        {
+            Debug.LogError("[OreMonitor HDRP] " + name + ": FAILED to load BaseMap from " + baseMapPath);
+        }
+
+        Texture2D texMetal = AssetDatabase.LoadAssetAtPath<Texture2D>(metallicMapPath);
+        if (texMetal != null)
+        {
+            material.SetTexture("_MetallicGlossMap", texMetal);
+            Debug.Log("[OreMonitor HDRP] " + name + ": assigned MetallicGlossMap");
+        }
+        else
+        {
+            Debug.LogError("[OreMonitor HDRP] " + name + ": FAILED to load MetallicGlossMap from " + metallicMapPath);
+        }
+
+        Texture2D texRough = AssetDatabase.LoadAssetAtPath<Texture2D>(roughnessMapPath);
+        if (texRough != null)
+        {
+            material.SetTexture("_GlossMap", texRough);
+            Debug.Log("[OreMonitor HDRP] " + name + ": assigned GlossMap");
+        }
+        else
+        {
+            Debug.LogError("[OreMonitor HDRP] " + name + ": FAILED to load GlossMap from " + roughnessMapPath);
+        }
+
+        if (normalMapPath != null)
+        {
+            Texture2D texNormal = AssetDatabase.LoadAssetAtPath<Texture2D>(normalMapPath);
+            if (texNormal != null)
+            {
+                material.SetTexture("_BumpMap", texNormal);
+                Debug.Log("[OreMonitor HDRP] " + name + ": assigned BumpMap");
+            }
+            else
+            {
+                Debug.LogWarning("[OreMonitor HDRP] " + name + ": Normal map not found at " + normalMapPath);
+            }
+        }
+
+        material.name = name;
+        AssetDatabase.CreateAsset(material, matPath);
+    }
+
+    private static void ImportTexturesIfNeeded()
+    {
+        string[] textureFiles = { "OM_BaseColor.png", "OM_Metallic.png", "OM_Roughness.png", "OM_NormalGL.png", "OM_HDRP_Mask.png" };
+        foreach (var texName in textureFiles)
+        {
+            string texPath = "Assets/Textures/" + texName;
+            TextureImporter texImporter = AssetImporter.GetAtPath(texPath) as TextureImporter;
+            if (texImporter != null)
+            {
+                texImporter.maxTextureSize = 2048;
+                texImporter.textureCompression = TextureImporterCompression.Uncompressed;
+                texImporter.isReadable = false;
+                if (texName == "OM_NormalGL.png")
+                {
+                    texImporter.sRGBTexture = false;
+                    texImporter.textureType = TextureImporterType.NormalMap;
+                }
+                else
+                {
+                    texImporter.sRGBTexture = true;
+                    texImporter.textureType = TextureImporterType.Default;
+                }
+                texImporter.SaveAndReimport();
+            }
+        }
+    }
+
+    // ============ STEP 4: Build Prefab ============
+    private static void BuildPrefab()
+    {
+        Debug.Log("[OreMonitor HDRP] Building Prefab with correct material mapping...");
+
+        string fbxPath = "Assets/Models/OreMonitor.fbx";
+        GameObject imported = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
+
+        if (imported == null)
+        {
+            Debug.LogError("[OreMonitor HDRP] Failed to load model.");
+            return;
+        }
+
+        GameObject prefabRoot = new GameObject("OreMonitor");
+        prefabRoot.transform.localPosition = Vector3.zero;
+
+        GameObject clone = Instantiate(imported);
+        clone.name = "OreMonitor_Model";
+
+        // Remove helper Cube (has default "Material")
+        GameObject helperCube = clone.transform.Find("Cube")?.gameObject;
+        if (helperCube != null) DestroyImmediate(helperCube);
+
+        // Material mapping by MESH NAME (FBX importer renames materials to "Default-Material")
+        // Per MODEL_SPECIFICATION.md:
+        var meshToMat = new System.Collections.Generic.Dictionary<string, string>();
+        meshToMat["MainHousing"] = "Mat_OreMonitor_Armour";
+        meshToMat["RearMount"] = "Mat_OreMonitor_Armour";
+        meshToMat["FrontFrame"] = "Mat_OreMonitor_Armour";
+        meshToMat["OrangeTrim"] = "Mat_OreMonitor_Armour";
+        meshToMat["Fasteners"] = "Mat_OreMonitor_Armour";
+        meshToMat["LampBezels"] = "Mat_OreMonitor_Armour";
+        meshToMat["VentilationDetails"] = "Mat_OreMonitor_Armour";
+        meshToMat["DisplaySurface"] = "Mat_OreMonitor_Display";
+        meshToMat["DisplayGlass"] = "Mat_OreMonitor_Glass";
+        meshToMat["Indicator_Left"] = "Mat_OreMonitor_LED_Left";
+        meshToMat["Indicator_Right"] = "Mat_OreMonitor_LED_Right";
+        meshToMat["Indicator_Top"] = "Mat_OreMonitor_LED_Top";
+        meshToMat["Indicator_Bottom"] = "Mat_OreMonitor_LED_Bottom";
+
+        // Find all MeshRenderers recursively
+        MeshRenderer[] renderers = clone.GetComponentsInChildren<MeshRenderer>(true);
+        int mappedCount = 0, unmappedCount = 0;
+
+        foreach (var renderer in renderers)
+        {
+            string objName = renderer.gameObject.name;
+            
+            if (!meshToMat.TryGetValue(objName, out string mappedName))
+            {
+                Debug.LogWarning("[OreMonitor HDRP] No mesh mapping for: " + objName);
+                unmappedCount++;
+                continue;
+            }
+
+            Material newMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/" + mappedName + ".mat");
+            if (newMat == null)
+            {
+                Debug.LogError("[OreMonitor HDRP] Failed to load material: " + mappedName);
+                unmappedCount++;
+                continue;
+            }
+
+            // Assign material to all sub-meshes of this renderer
+            MeshFilter mf = renderer.GetComponent<MeshFilter>();
+            int subMeshCount = mf?.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+            Material[] newMats = new Material[subMeshCount];
+            for (int i = 0; i < subMeshCount; i++) newMats[i] = newMat;
+            renderer.sharedMaterials = newMats;
+            mappedCount++;
+            Debug.Log("[OreMonitor HDRP] Mapped '" + objName + "' -> " + newMat.name + " (" + newMat.shader.name + ")");
+        }
+
+        Debug.Log("[OreMonitor HDRP] Material mapping: " + mappedCount + " mapped, " + unmappedCount + " unmapped.");
+
+        clone.transform.SetParent(prefabRoot.transform);
+        clone.transform.localPosition = Vector3.zero;
+        clone.transform.localRotation = Quaternion.identity;
+        clone.transform.localScale = Vector3.one;
+
+        // Create prefab
+        string prefabDir = "Assets/Prefabs";
+        if (!AssetDatabase.IsValidFolder(prefabDir))
+            AssetDatabase.CreateFolder("Assets", "Prefabs");
+
+        string prefabPath = "Assets/Prefabs/OreMonitor.prefab";
+        if (File.Exists(prefabPath)) File.Delete(prefabPath);
+
+        bool success = PrefabUtility.SaveAsPrefabAsset(prefabRoot, prefabPath);
+        if (!success)
+            Debug.LogError("[OreMonitor HDRP] SaveAsPrefabAsset failed!");
+        else
+        {
+            GameObject createdPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (createdPrefab != null)
+                Debug.Log("[OreMonitor HDRP] Prefab created with " + createdPrefab.transform.childCount + " children.");
+        }
+        DestroyImmediate(prefabRoot);
+    }
+
+    // ============ STEP 5: Build AssetBundle ============
+    private static void BuildAssetBundle()
+    {
+        Debug.Log("[OreMonitor HDRP] Building AssetBundle...");
+
+        if (!Directory.Exists(kAssetBundleOutputDir))
+            Directory.CreateDirectory(kAssetBundleOutputDir);
+
+        AssetBundleBuild buildMap = new AssetBundleBuild
+        {
+            assetBundleName = kAssetBundleName,
+            assetNames = new[] { "Assets/Prefabs/OreMonitor.prefab" }
+        };
+
+        BuildPipeline.BuildAssetBundles(
+            kAssetBundleOutputDir,
+            new AssetBundleBuild[] { buildMap },
+            BuildAssetBundleOptions.None,
+            BuildTarget.StandaloneWindows64
+        );
+
+        string bundlePath = Path.Combine(kAssetBundleOutputDir, kAssetBundleName);
+        if (File.Exists(bundlePath))
+        {
+            long size = new FileInfo(bundlePath).Length;
+            Debug.Log("[OreMonitor HDRP] AssetBundle built: " + bundlePath + " (" + (size / 1024) + " KB)");
+
+            string releaseDir = "E:/AI-Projects/FortressCraft-Phoenix-Ore-Monitor/releases/testing/v0.3.0-dev.2";
+            if (!Directory.Exists(releaseDir))
+                Directory.CreateDirectory(releaseDir);
+
+            string releasePath = Path.Combine(releaseDir, "oremonitor_assets");
+            File.Copy(bundlePath, releasePath, true);
+            Debug.Log("[OreMonitor HDRP] AssetBundle copied to release: " + releasePath);
+
+            // Copy manifest
+            string manifestPath = bundlePath + ".manifest";
+            if (File.Exists(manifestPath))
+                File.Copy(manifestPath, Path.Combine(releaseDir, "oremonitor_assets.manifest"), true);
+
+            // Copy support files
+            CopySupportFiles(releaseDir);
+
+            // SHA-256
+            string hash = ComputeSHA256(releasePath);
+            Debug.Log("[OreMonitor HDRP] SHA-256: " + hash);
+        }
+    }
+
+    private static void CopySupportFiles(string releaseDir)
+    {
+        string[] files = {
+            "Mat_OreMonitor_Armour.mat", "Mat_OreMonitor_Display.mat", "Mat_OreMonitor_Glass.mat",
+            "Mat_OreMonitor_LED_Left.mat", "Mat_OreMonitor_LED_Right.mat",
+            "Mat_OreMonitor_LED_Top.mat", "Mat_OreMonitor_LED_Bottom.mat",
+            "OreMonitor.fbx", "OM_BaseColor.png", "OM_Metallic.png", "OM_Roughness.png",
+            "OM_NormalGL.png", "OM_HDRP_Mask.png"
+        };
+
+        foreach (var f in files)
+        {
+            string src;
+            if (f.EndsWith(".fbx")) src = "Assets/Models/" + f;
+            else if (f.EndsWith(".mat")) src = "Assets/Materials/" + f;
+            else src = "Assets/Textures/" + f;
+
+            if (File.Exists(src))
+                File.Copy(src, Path.Combine(releaseDir, f), true);
+        }
+    }
+
+    // ============ STEP 6: Test Load ============
+    private static void TestAssetBundleLoad()
+    {
+        Debug.Log("[OreMonitor HDRP] Testing AssetBundle load...");
+
+        string bundlePath = Path.Combine(kAssetBundleOutputDir, kAssetBundleName);
+
+        if (!File.Exists(bundlePath))
+        {
+            Debug.LogError("[OreMonitor HDRP] Bundle not found!");
+            return;
+        }
+
+        AssetBundle bundle = AssetBundle.LoadFromFile(bundlePath);
+        if (bundle == null)
+        {
+            Debug.LogError("[OreMonitor HDRP] Failed to load AssetBundle!");
+            return;
+        }
+
+        // Load and instantiate prefab
+        GameObject prefab = bundle.LoadAsset<GameObject>("OreMonitor");
+        if (prefab == null)
+        {
+            Debug.LogError("[OreMonitor HDRP] Failed to load prefab from bundle!");
+            bundle.Unload(false);
+            return;
+        }
+
+        GameObject instance = GameObject.Instantiate(prefab);
+        instance.name = "OreMonitor_Loaded_Test";
+
+        // Verify structure
+        int meshRendererCount = 0;
+        int materialCount = 0;
+        int hdrpMaterials = 0;
+        int standardMaterials = 0;
+        string[] hdrpShaderNames = new string[20];
+        string[] stdShaderNames = new string[20];
+
+        foreach (Transform child in instance.transform)
+        {
+            if (child.name == "OreMonitor_Model")
+            {
+                MeshRenderer[] renderers = child.GetComponentsInChildren<MeshRenderer>(true);
+                meshRendererCount = renderers.Length;
+
+                int si = 0, hi = 0;
+                foreach (var r in renderers)
+                {
+                    if (r.sharedMaterials != null)
+                    {
+                        foreach (var m in r.sharedMaterials)
+                        {
+                            if (m != null) materialCount++;
+                            if (m != null && m.shader != null)
+                            {
+                                string sName = m.shader.name;
+                                Debug.Log("[OreMonitor HDRP]   Material: " + m.name + " -> " + sName);
+                                if (sName.Contains("HDRP"))
+                                {
+                                    hdrpMaterials++;
+                                    if (hi < 20) hdrpShaderNames[hi++] = sName;
+                                }
+                                else
+                                {
+                                    standardMaterials++;
+                                    if (si < 20) stdShaderNames[si++] = sName;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Check for specific components (meshes are under OreMonitor_Root, a child of OreMonitor_Model)
+        Transform modelRoot = instance.transform.Find("OreMonitor_Model");
+        Transform oreRoot = modelRoot?.Find("OreMonitor_Root");
+        Transform glass = oreRoot?.Find("DisplayGlass");
+        Transform display = oreRoot?.Find("DisplaySurface");
+        Transform indicatorLeft = oreRoot?.Find("Indicator_Left");
+        Transform indicatorRight = oreRoot?.Find("Indicator_Right");
+        Transform indicatorTop = oreRoot?.Find("Indicator_Top");
+        Transform indicatorBottom = oreRoot?.Find("Indicator_Bottom");
+
+        Debug.Log("[OreMonitor HDRP] === AssetBundle Load Test ===");
+        Debug.Log("[OreMonitor HDRP] Bundle loaded: YES");
+        Debug.Log("[OreMonitor HDRP] Prefab loaded: YES");
+        Debug.Log("[OreMonitor HDRP] Mesh renderers: " + meshRendererCount);
+        Debug.Log("[OreMonitor HDRP] Materials: " + materialCount + " total, " + hdrpMaterials + " HDRP, " + standardMaterials + " Standard");
+        Debug.Log("[OreMonitor HDRP] DisplayGlass found: " + (glass != null ? "YES" : "NO"));
+        Debug.Log("[OreMonitor HDRP] DisplaySurface found: " + (display != null ? "YES" : "NO"));
+        Debug.Log("[OreMonitor HDRP] Indicator_Left found: " + (indicatorLeft != null ? "YES" : "NO"));
+        Debug.Log("[OreMonitor HDRP] Indicator_Right found: " + (indicatorRight != null ? "YES" : "NO"));
+        Debug.Log("[OreMonitor HDRP] Indicator_Top found: " + (indicatorTop != null ? "YES" : "NO"));
+        Debug.Log("[OreMonitor HDRP] Indicator_Bottom found: " + (indicatorBottom != null ? "YES" : "NO"));
+
+        GameObject.DestroyImmediate(instance);
+        bundle.Unload(false);
+
+        Debug.Log("[OreMonitor HDRP] === AssetBundle Load Test COMPLETE ===");
+    }
+
+    // ============ Utility ============
+    private static string ComputeSHA256(string filePath)
+    {
+        using (var sha256 = System.Security.Cryptography.SHA256.Create())
+        {
+            using (var stream = File.OpenRead(filePath))
+            {
+                byte[] hash = sha256.ComputeHash(stream);
+                return BitConverter.ToString(hash).Replace("-", "").ToLowerInvariant();
+            }
+        }
+    }
+}

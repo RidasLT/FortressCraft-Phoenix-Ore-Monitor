@@ -1,0 +1,414 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+public class BatchRender : EditorWindow
+{
+    private static readonly string kOutputDir = "E:/AI-Projects/FortressCraft-Phoenix-Ore-Monitor/assets/renders/unity/";
+    private static readonly string kBundlePath = "E:/AI-Projects/FortressCraft-Phoenix-Ore-Monitor/unity/AssetBundles/oremonitor_assets";
+    private static readonly int kWidth = 1920;
+    private static readonly int kHeight = 1080;
+
+    [MenuItem("Tools/Ore Monitor/Batch Render Presets")]
+    public static void RenderAllViews()
+    {
+        Debug.Log("[BatchRender] === Starting Batch Render Pipeline ===");
+        
+        // Create output directory
+        if (!Directory.Exists(kOutputDir))
+            Directory.CreateDirectory(kOutputDir);
+
+        // Load AssetBundle
+        if (!File.Exists(kBundlePath))
+        {
+            Debug.LogError("[BatchRender] Bundle not found at: " + kBundlePath);
+            return;
+        }
+
+        AssetBundle bundle = AssetBundle.LoadFromFile(kBundlePath);
+        if (bundle == null)
+        {
+            Debug.LogError("[BatchRender] Failed to load AssetBundle!");
+            return;
+        }
+
+        // Load prefab
+        GameObject prefab = bundle.LoadAsset<GameObject>("OreMonitor");
+        if (prefab == null)
+        {
+            Debug.LogError("[BatchRender] Failed to load prefab 'OreMonitor' from bundle!");
+            bundle.Unload(false);
+            return;
+        }
+
+        Debug.Log("[BatchRender] Prefab loaded successfully");
+
+        // Verify prefab contents
+        var renderers = prefab.GetComponentsInChildren<MeshRenderer>(true);
+        Debug.Log("[BatchRender] MeshRenderers in prefab: " + renderers.Length);
+        
+        var matNames = new System.Collections.Generic.HashSet<string>();
+        foreach (var r in renderers)
+        {
+            if (r.sharedMaterials != null)
+            {
+                foreach (var m in r.sharedMaterials)
+                {
+                    if (m != null) matNames.Add(m.name);
+                }
+            }
+        }
+        Debug.Log("[BatchRender] Unique materials: " + matNames.Count);
+        foreach (var name in matNames)
+        {
+            Debug.Log("  " + name);
+        }
+
+        // Create ore block placeholder (grey cube representing ore)
+        GameObject oreBlock = new GameObject("OreBlock");
+        var oreMeshFilter = oreBlock.AddComponent<MeshFilter>();
+        var oreMeshRenderer = oreBlock.AddComponent<MeshRenderer>();
+        
+        var oreMesh = new Mesh();
+        oreMesh.SetVertices(new Vector3[] {
+            new Vector3(-0.5f, 0f, -0.5f), new Vector3(0.5f, 0f, -0.5f),
+            new Vector3(0.5f, 1f, -0.5f), new Vector3(-0.5f, 1f, -0.5f),
+            new Vector3(-0.5f, 0f, 0.5f), new Vector3(0.5f, 0f, 0.5f),
+            new Vector3(0.5f, 1f, 0.5f), new Vector3(-0.5f, 1f, 0.5f)
+        });
+        oreMesh.SetIndices(new int[] {
+            0,1,2, 0,2,3, // front
+            5,4,7, 5,7,6, // back
+            4,0,3, 4,3,7, // left
+            1,5,6, 1,6,2, // right
+            3,2,6, 3,6,7, // top
+            4,5,1, 4,1,0  // bottom
+        }, MeshTopology.Triangles, 0);
+        oreMesh.RecalculateNormals();
+        oreMeshFilter.mesh = oreMesh;
+        
+        var oreMat = new Material(Shader.Find("Standard"));
+        oreMat.color = new Color(0.35f, 0.30f, 0.25f); // Dark ore color
+        oreMeshRenderer.sharedMaterial = oreMat;
+
+        // Create lights using Light component (not DirectionalLight type)
+        GameObject lightObj1 = new GameObject("Main Light");
+        Light mainLight = lightObj1.AddComponent<Light>();
+        mainLight.type = LightType.Directional;
+        mainLight.color = Color.white;
+        mainLight.intensity = 1.0f;
+        mainLight.transform.rotation = Quaternion.Euler(45f, 45f, 0f);
+
+        GameObject lightObj2 = new GameObject("Fill Light");
+        Light fillLight = lightObj2.AddComponent<Light>();
+        fillLight.type = LightType.Directional;
+        fillLight.color = new Color(0.7f, 0.7f, 0.8f);
+        fillLight.intensity = 0.5f;
+        fillLight.transform.rotation = Quaternion.Euler(-30f, -60f, 0f);
+
+        // Create camera
+        GameObject camObj = new GameObject("RenderCamera");
+        Camera cam = camObj.AddComponent<Camera>();
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color(0.15f, 0.15f, 0.18f);
+        cam.orthographic = false;
+        cam.fieldOfView = 35f;
+        cam.stereoTargetEye = StereoTargetEyeMask.None;
+
+        // Render settings
+        RenderTexture rt = RenderTexture.GetTemporary(kWidth, kHeight, 24, RenderTextureFormat.ARGB32);
+        cam.targetTexture = rt;
+        cam.enabled = false; // We'll render manually
+
+        int viewIndex = 0;
+        int totalViews = 0;
+
+        // ============ VIEW 1: Front Perspective (0 deg rotation) ============
+        totalViews++;
+        {
+            GameObject monitor = GameObject.Instantiate(prefab, Vector3.zero, Quaternion.identity);
+            monitor.name = "OreMonitor";
+            monitor.transform.SetParent(oreBlock.transform);
+            monitor.transform.localPosition = new Vector3(0f, 0.95f, -0.16f);
+            monitor.transform.localRotation = Quaternion.identity;
+            monitor.transform.localScale = Vector3.one;
+
+            cam.transform.position = new Vector3(0f, 0.5f, 1.2f);
+            cam.transform.LookAt(new Vector3(0f, 0.5f, -0.16f));
+
+            cam.Render();
+            SaveTexture(rt, "01_front_perspective.png");
+            viewIndex++;
+            Debug.Log("[BatchRender] Rendered view " + viewIndex + "/" + totalViews + ": front perspective");
+            GameObject.DestroyImmediate(monitor);
+        }
+
+        // ============ VIEW 2: Side Profile (right side, 90 deg) ============
+        totalViews++;
+        {
+            GameObject monitor = GameObject.Instantiate(prefab, Vector3.zero, Quaternion.identity);
+            monitor.name = "OreMonitor";
+            monitor.transform.SetParent(oreBlock.transform);
+            monitor.transform.localPosition = new Vector3(0f, 0.95f, -0.16f);
+            monitor.transform.localRotation = Quaternion.identity;
+            monitor.transform.localScale = Vector3.one;
+
+            cam.transform.position = new Vector3(1.2f, 0.5f, -0.16f);
+            cam.transform.LookAt(new Vector3(0f, 0.5f, -0.16f));
+
+            cam.Render();
+            SaveTexture(rt, "02_side_profile.png");
+            viewIndex++;
+            Debug.Log("[BatchRender] Rendered view " + viewIndex + "/" + totalViews + ": side profile");
+            GameObject.DestroyImmediate(monitor);
+        }
+
+        // ============ VIEW 3: Rear Mounting Surface (270 deg) ============
+        totalViews++;
+        {
+            GameObject monitor = GameObject.Instantiate(prefab, Vector3.zero, Quaternion.identity);
+            monitor.name = "OreMonitor";
+            monitor.transform.SetParent(oreBlock.transform);
+            monitor.transform.localPosition = new Vector3(0f, 0.95f, -0.16f);
+            monitor.transform.localRotation = Quaternion.identity;
+            monitor.transform.localScale = Vector3.one;
+
+            cam.transform.position = new Vector3(0f, 0.5f, -1.0f);
+            cam.transform.LookAt(new Vector3(0f, 0.5f, -0.16f));
+
+            cam.Render();
+            SaveTexture(rt, "03_rear_mounting.png");
+            viewIndex++;
+            Debug.Log("[BatchRender] Rendered view " + viewIndex + "/" + totalViews + ": rear mounting surface");
+            GameObject.DestroyImmediate(monitor);
+        }
+
+        // ============ VIEW 4: Display Close-up ============
+        totalViews++;
+        {
+            GameObject monitor = GameObject.Instantiate(prefab, Vector3.zero, Quaternion.identity);
+            monitor.name = "OreMonitor";
+            monitor.transform.SetParent(oreBlock.transform);
+            monitor.transform.localPosition = new Vector3(0f, 0.95f, -0.16f);
+            monitor.transform.localRotation = Quaternion.identity;
+            monitor.transform.localScale = Vector3.one;
+
+            cam.transform.position = new Vector3(0f, 0.55f, 0.5f);
+            cam.transform.LookAt(new Vector3(0f, 0.5f, -0.16f));
+            cam.fieldOfView = 20f;
+
+            cam.Render();
+            SaveTexture(rt, "04_display_closeup.png");
+            viewIndex++;
+            Debug.Log("[BatchRender] Rendered view " + viewIndex + "/" + totalViews + ": display close-up");
+            GameObject.DestroyImmediate(monitor);
+        }
+
+        cam.fieldOfView = 35f; // Reset
+
+        // ============ VIEW 5: Green Indicator State ============
+        totalViews++;
+        {
+            GameObject monitor = GameObject.Instantiate(prefab, Vector3.zero, Quaternion.identity);
+            monitor.name = "OreMonitor";
+            monitor.transform.SetParent(oreBlock.transform);
+            monitor.transform.localPosition = new Vector3(0f, 0.95f, -0.16f);
+            monitor.transform.localRotation = Quaternion.identity;
+            monitor.transform.localScale = Vector3.one;
+
+            // Find and color indicator materials to green
+            foreach (var r in monitor.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (r.sharedMaterials != null)
+                {
+                    for (int i = 0; i < r.sharedMaterials.Length; i++)
+                    {
+                        if (r.sharedMaterials[i] != null && 
+                            (r.sharedMaterials[i].name.Contains("LED") || r.sharedMaterials[i].name.Contains("Indicator")))
+                        {
+                            var newMat = new Material(r.sharedMaterials[i]);
+                            newMat.SetColor("_EmissionColor", new Color(0f, 1f, 0f, 1f) * 2f);
+                            r.sharedMaterials[i] = newMat;
+                        }
+                    }
+                }
+            }
+
+            cam.transform.position = new Vector3(0f, 0.5f, 0.8f);
+            cam.transform.LookAt(new Vector3(0f, 0.5f, -0.16f));
+            cam.fieldOfView = 30f;
+
+            cam.Render();
+            SaveTexture(rt, "05_green_indicator.png");
+            viewIndex++;
+            Debug.Log("[BatchRender] Rendered view " + viewIndex + "/" + totalViews + ": green indicator state");
+            GameObject.DestroyImmediate(monitor);
+        }
+
+        // ============ VIEW 6: Yellow Indicator State ============
+        totalViews++;
+        {
+            GameObject monitor = GameObject.Instantiate(prefab, Vector3.zero, Quaternion.identity);
+            monitor.name = "OreMonitor";
+            monitor.transform.SetParent(oreBlock.transform);
+            monitor.transform.localPosition = new Vector3(0f, 0.95f, -0.16f);
+            monitor.transform.localRotation = Quaternion.identity;
+            monitor.transform.localScale = Vector3.one;
+
+            foreach (var r in monitor.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (r.sharedMaterials != null)
+                {
+                    for (int i = 0; i < r.sharedMaterials.Length; i++)
+                    {
+                        if (r.sharedMaterials[i] != null && 
+                            (r.sharedMaterials[i].name.Contains("LED") || r.sharedMaterials[i].name.Contains("Indicator")))
+                        {
+                            var newMat = new Material(r.sharedMaterials[i]);
+                            newMat.SetColor("_EmissionColor", new Color(1f, 1f, 0f, 1f) * 2f);
+                            r.sharedMaterials[i] = newMat;
+                        }
+                    }
+                }
+            }
+
+            cam.transform.position = new Vector3(0f, 0.5f, 0.8f);
+            cam.transform.LookAt(new Vector3(0f, 0.5f, -0.16f));
+            cam.fieldOfView = 30f;
+
+            cam.Render();
+            SaveTexture(rt, "06_yellow_indicator.png");
+            viewIndex++;
+            Debug.Log("[BatchRender] Rendered view " + viewIndex + "/" + totalViews + ": yellow indicator state");
+            GameObject.DestroyImmediate(monitor);
+        }
+
+        // ============ VIEW 7: Red Indicator State ============
+        totalViews++;
+        {
+            GameObject monitor = GameObject.Instantiate(prefab, Vector3.zero, Quaternion.identity);
+            monitor.name = "OreMonitor";
+            monitor.transform.SetParent(oreBlock.transform);
+            monitor.transform.localPosition = new Vector3(0f, 0.95f, -0.16f);
+            monitor.transform.localRotation = Quaternion.identity;
+            monitor.transform.localScale = Vector3.one;
+
+            foreach (var r in monitor.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (r.sharedMaterials != null)
+                {
+                    for (int i = 0; i < r.sharedMaterials.Length; i++)
+                    {
+                        if (r.sharedMaterials[i] != null && 
+                            (r.sharedMaterials[i].name.Contains("LED") || r.sharedMaterials[i].name.Contains("Indicator")))
+                        {
+                            var newMat = new Material(r.sharedMaterials[i]);
+                            newMat.SetColor("_EmissionColor", new Color(1f, 0f, 0f, 1f) * 2f);
+                            r.sharedMaterials[i] = newMat;
+                        }
+                    }
+                }
+            }
+
+            cam.transform.position = new Vector3(0f, 0.5f, 0.8f);
+            cam.transform.LookAt(new Vector3(0f, 0.5f, -0.16f));
+            cam.fieldOfView = 30f;
+
+            cam.Render();
+            SaveTexture(rt, "07_red_indicator.png");
+            viewIndex++;
+            Debug.Log("[BatchRender] Rendered view " + viewIndex + "/" + totalViews + ": red indicator state");
+            GameObject.DestroyImmediate(monitor);
+        }
+
+        // ============ VIEW 8: White Indicator State ============
+        totalViews++;
+        {
+            GameObject monitor = GameObject.Instantiate(prefab, Vector3.zero, Quaternion.identity);
+            monitor.name = "OreMonitor";
+            monitor.transform.SetParent(oreBlock.transform);
+            monitor.transform.localPosition = new Vector3(0f, 0.95f, -0.16f);
+            monitor.transform.localRotation = Quaternion.identity;
+            monitor.transform.localScale = Vector3.one;
+
+            foreach (var r in monitor.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (r.sharedMaterials != null)
+                {
+                    for (int i = 0; i < r.sharedMaterials.Length; i++)
+                    {
+                        if (r.sharedMaterials[i] != null && 
+                            (r.sharedMaterials[i].name.Contains("LED") || r.sharedMaterials[i].name.Contains("Indicator")))
+                        {
+                            var newMat = new Material(r.sharedMaterials[i]);
+                            newMat.SetColor("_EmissionColor", new Color(1f, 1f, 1f, 1f) * 2f);
+                            r.sharedMaterials[i] = newMat;
+                        }
+                    }
+                }
+            }
+
+            cam.transform.position = new Vector3(0f, 0.5f, 0.8f);
+            cam.transform.LookAt(new Vector3(0f, 0.5f, -0.16f));
+            cam.fieldOfView = 30f;
+
+            cam.Render();
+            SaveTexture(rt, "08_white_indicator.png");
+            viewIndex++;
+            Debug.Log("[BatchRender] Rendered view " + viewIndex + "/" + totalViews + ": white indicator state");
+            GameObject.DestroyImmediate(monitor);
+        }
+
+        // ============ VIEW 9: Example Mounting on Ore Block ============
+        totalViews++;
+        {
+            GameObject monitor = GameObject.Instantiate(prefab, Vector3.zero, Quaternion.identity);
+            monitor.name = "OreMonitor";
+            monitor.transform.SetParent(oreBlock.transform);
+            monitor.transform.localPosition = new Vector3(0f, 0.95f, -0.16f);
+            monitor.transform.localRotation = Quaternion.identity;
+            monitor.transform.localScale = Vector3.one;
+
+            cam.transform.position = new Vector3(0.8f, 0.7f, 0.8f);
+            cam.transform.LookAt(new Vector3(0f, 0.5f, -0.16f));
+            cam.fieldOfView = 40f;
+
+            cam.Render();
+            SaveTexture(rt, "09_mounted_on_ore.png");
+            viewIndex++;
+            Debug.Log("[BatchRender] Rendered view " + viewIndex + "/" + totalViews + ": mounted on ore block");
+            GameObject.DestroyImmediate(monitor);
+        }
+
+        // Cleanup
+        GameObject.DestroyImmediate(oreBlock);
+        GameObject.DestroyImmediate(lightObj1);
+        GameObject.DestroyImmediate(lightObj2);
+        GameObject.DestroyImmediate(camObj);
+        RenderTexture.ReleaseTemporary(rt);
+        cam.targetTexture = null;
+        bundle.Unload(false);
+
+        Debug.Log("[BatchRender] === Batch Render Pipeline COMPLETE ===");
+        Debug.Log("[BatchRender] Total views rendered: " + viewIndex);
+        Debug.Log("[BatchRender] Output directory: " + kOutputDir);
+    }
+
+    private static void SaveTexture(RenderTexture source, string filename)
+    {
+        RenderTexture.active = source;
+        Texture2D tex = new Texture2D(source.width, source.height, TextureFormat.RGB24, false);
+        tex.ReadPixels(new Rect(0, 0, source.width, source.height), 0, 0);
+        tex.Apply();
+        RenderTexture.active = null;
+
+        byte[] bytes = tex.EncodeToPNG();
+        string path = Path.Combine(kOutputDir, filename);
+        File.WriteAllBytes(path, bytes);
+        
+        Debug.Log("[BatchRender] Saved: " + path + " (" + (bytes.Length / 1024) + " KB)");
+        
+        GameObject.DestroyImmediate(tex);
+    }
+}

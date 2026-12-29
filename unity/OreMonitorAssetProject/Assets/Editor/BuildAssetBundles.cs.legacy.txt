@@ -1,0 +1,413 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+/// <summary>
+/// Stage III: Ore Monitor AssetBundle Build Script (Unity 6000.2.7f2 compatible)
+/// - Imports and configures the FBX model
+/// - Creates Standard shader materials matching approved appearance
+/// - Builds a Prefab
+/// - Exports Windows x64 AssetBundle
+/// </summary>
+public class BuildAssetBundles : EditorWindow
+{
+    private static readonly string kProjectRoot = Application.dataPath.Replace("/Assets", "");
+    private static readonly string kAssetBundleOutputDir = Path.Combine(kProjectRoot, "..", "AssetBundles");
+    private const string kAssetBundleName = "oremonitor_assets";
+
+    [MenuItem("Tools/Ore Monitor/ALL - Build AssetBundle")]
+    public static void FullBuildPipeline()
+    {
+        Debug.Log("[OreMonitor] === Starting Full Build Pipeline ===");
+
+        try
+        {
+            ImportModel();
+            AssetDatabase.Refresh();
+            EditorUtility.DisplayProgressBar("Building...", "1/4: Model Import", 0.25f);
+
+            CreateMaterials();
+            AssetDatabase.Refresh();
+            EditorUtility.DisplayProgressBar("Building...", "2/4: Materials", 0.5f);
+
+            BuildPrefab();
+            AssetDatabase.Refresh();
+            EditorUtility.DisplayProgressBar("Building...", "3/4: Prefab", 0.75f);
+
+            BuildAssetBundle();
+            EditorUtility.DisplayProgressBar("Building...", "4/4: AssetBundle", 1.0f);
+
+            Debug.Log("[OreMonitor] === Full Build Pipeline COMPLETE ===");
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("[OreMonitor] Build pipeline failed: " + e.Message);
+            Debug.LogError(e.StackTrace);
+        }
+        finally
+        {
+            EditorUtility.ClearProgressBar();
+        }
+    }
+
+    // Step 1: Import and configure the FBX model
+    private static void ImportModel()
+    {
+        Debug.Log("[OreMonitor] Importing model...");
+
+        string fbxPath = "Assets/Models/OreMonitor.fbx";
+        if (!File.Exists(fbxPath))
+        {
+            Debug.LogError("[OreMonitor] FBX not found: " + fbxPath);
+            return;
+        }
+
+        // Force reimport with custom settings
+        AssetDatabase.ImportAsset(fbxPath, ImportAssetOptions.ForceUpdate);
+
+        // Apply import settings
+        ModelImporter importer = AssetImporter.GetAtPath(fbxPath) as ModelImporter;
+        if (importer == null)
+        {
+            Debug.LogError("[OreMonitor] Could not get ModelImporter for: " + fbxPath);
+            return;
+        }
+
+        importer.globalScale = 0.001f; // Scale from mm to meters
+        importer.importBlendShapes = false;
+        importer.importCameras = false;
+        importer.importLights = false;
+
+        // Don't auto-generate materials - we'll create them manually
+        importer.materialImportMode = ModelImporterMaterialImportMode.None;
+
+        importer.animationCompression = ModelImporterAnimationCompression.Off;
+        importer.keepQuads = true;
+        importer.meshCompression = ModelImporterMeshCompression.Medium;
+        importer.optimizeMeshPolygons = false;
+        importer.preserveHierarchy = true;
+        importer.addCollider = false;
+        importer.isReadable = true; // Make readable for custom processing
+
+        // Apply texture import settings for PBR maps
+        string[] textureFiles = { "OM_BaseColor.png", "OM_Metallic.png", "OM_Roughness.png", "OM_NormalGL.png", "OM_HDRP_Mask.png" };
+        foreach (var texName in textureFiles)
+        {
+            string texPath = "Assets/Textures/" + texName;
+            TextureImporter texImporter = AssetImporter.GetAtPath(texPath) as TextureImporter;
+            if (texImporter != null)
+            {
+                texImporter.maxTextureSize = 2048;
+                texImporter.textureCompression = TextureImporterCompression.Uncompressed;
+                texImporter.alphaSource = TextureImporterAlphaSource.FromInput;
+                texImporter.isReadable = false;
+
+                if (texName == "OM_NormalGL.png")
+                {
+                    texImporter.sRGBTexture = false;
+                    texImporter.textureType = TextureImporterType.NormalMap;
+                }
+                else
+                {
+                    texImporter.sRGBTexture = true;
+                    texImporter.textureType = TextureImporterType.Default;
+                }
+
+                texImporter.SaveAndReimport();
+            }
+        }
+
+        // Save and trigger reimport
+        importer.SaveAndReimport();
+        Debug.Log("[OreMonitor] Model import settings applied.");
+    }
+
+    // Step 2: Create Standard shader materials
+    private static void CreateMaterials()
+    {
+        Debug.Log("[OreMonitor] Creating materials...");
+
+        string baseColorPath = "Assets/Textures/OM_BaseColor.png";
+        string metallicPath = "Assets/Textures/OM_Metallic.png";
+        string roughnessPath = "Assets/Textures/OM_Roughness.png";
+        string normalPath = "Assets/Textures/OM_NormalGL.png";
+
+        // Material 1: Main body - Dark graphite
+        CreateMaterial("Mat_OreMonitor_Main", baseColorPath, metallicPath, roughnessPath, normalPath,
+            new Color(0.12f, 0.12f, 0.14f), 0.85f, 0.3f, 0.0f);
+
+        // Material 2: Orange accent strips
+        CreateMaterial("Mat_OreMonitor_Accent", baseColorPath, metallicPath, roughnessPath, null,
+            new Color(0.75f, 0.20f, 0.05f), 0.5f, 0.5f, 0.0f);
+
+        // Material 3: Emissive indicator
+        CreateMaterial("Mat_OreMonitor_Emissive", baseColorPath, metallicPath, roughnessPath, null,
+            new Color(0.0f, 0.85f, 0.20f), 0.0f, 0.2f, 0.5f);
+
+        // Material 4: Screen panel
+        CreateMaterial("Mat_OreMonitor_Screen", baseColorPath, metallicPath, roughnessPath, null,
+            new Color(0.02f, 0.05f, 0.08f), 0.1f, 0.1f, 0.15f);
+
+        // Material 5: Mounting bracket
+        CreateMaterial("Mat_OreMonitor_Mount", baseColorPath, metallicPath, roughnessPath, normalPath,
+            new Color(0.20f, 0.20f, 0.22f), 0.9f, 0.4f, 0.0f);
+
+        Debug.Log("[OreMonitor] Materials created.");
+    }
+
+    private static void CreateMaterial(string name, string baseMapPath, string metallicMapPath,
+        string roughnessMapPath, string normalMapPath, Color color,
+        float metallic, float smoothness, float emissiveIntensity)
+    {
+        string materialPath = "Assets/Materials/" + name + ".mat";
+        if (File.Exists(materialPath))
+            File.Delete(materialPath);
+
+        var material = new Material(Shader.Find("Standard"));
+        material.color = color;
+        material.SetFloat("_Metallic", metallic);
+        material.SetFloat("_Glossiness", smoothness);
+        material.SetFloat("_EmissionScaleUI", emissiveIntensity);
+
+        // Apply texture maps
+        Texture2D texBase = AssetDatabase.LoadAssetAtPath<Texture2D>(baseMapPath);
+        if (texBase) material.SetTexture("_MainTex", texBase);
+
+        Texture2D texMetal = AssetDatabase.LoadAssetAtPath<Texture2D>(metallicMapPath);
+        if (texMetal) material.SetTexture("_MetallicGlossMap", texMetal);
+
+        Texture2D texRough = AssetDatabase.LoadAssetAtPath<Texture2D>(roughnessMapPath);
+        if (texRough) material.SetTexture("_GlossMap", texRough);
+
+        if (normalMapPath != null)
+        {
+            Texture2D texNormal = AssetDatabase.LoadAssetAtPath<Texture2D>(normalMapPath);
+            if (texNormal) material.SetTexture("_BumpMap", texNormal);
+        }
+
+        material.name = name;
+        AssetDatabase.CreateAsset(material, materialPath);
+        Debug.Log("[OreMonitor] Created: " + name);
+    }
+
+    // Step 3: Build the Prefab
+    private static void BuildPrefab()
+    {
+        Debug.Log("[OreMonitor] Building Prefab...");
+
+        string fbxPath = "Assets/Models/OreMonitor.fbx";
+        GameObject imported = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
+
+        if (imported == null)
+        {
+            Debug.LogError("[OreMonitor] Failed to load model from AssetDatabase.");
+            return;
+        }
+
+        // Create prefab root
+        GameObject prefabRoot = new GameObject("OreMonitor");
+
+        // Clone the model hierarchy
+        GameObject clone = Instantiate(imported);
+        clone.name = "OreMonitor_Model";
+
+        // Set scale: 0.980 x 0.756 x 0.162 m (model is in mm, already scaled by importer)
+        clone.transform.localScale = Vector3.one;
+
+        // Position rear pivot at (0,0,0)
+        clone.transform.localPosition = Vector3.zero;
+
+        // Assign materials to meshes
+        MeshRenderer[] renderers = clone.GetComponentsInChildren<MeshRenderer>(true);
+        string[] matNames = {
+            "Mat_OreMonitor_Main",
+            "Mat_OreMonitor_Accent",
+            "Mat_OreMonitor_Emissive",
+            "Mat_OreMonitor_Screen",
+            "Mat_OreMonitor_Mount"
+        };
+
+        foreach (var renderer in renderers)
+        {
+            if (renderer.sharedMaterials != null && renderer.sharedMaterials.Length > 0)
+            {
+                Material[] newMats = new Material[renderer.sharedMaterials.Length];
+                for (int i = 0; i < newMats.Length; i++)
+                {
+                    // Cycle through available materials
+                    int matIdx = i % matNames.Length;
+                    Material mat = AssetDatabase.LoadAssetAtPath<Material>(
+                        "Assets/Materials/" + matNames[matIdx] + ".mat");
+                    newMats[i] = mat ? mat : renderer.sharedMaterials[i];
+                }
+                renderer.sharedMaterials = newMats;
+            }
+        }
+
+        // Parent clone to prefab root
+        clone.transform.SetParent(prefabRoot.transform);
+        clone.transform.localPosition = Vector3.zero;
+        clone.transform.localRotation = Quaternion.identity;
+        clone.transform.localScale = Vector3.one;
+
+        // Create prefab file - Unity 6000 API
+        string prefabPath = "Assets/Prefabs/OreMonitor.prefab";
+
+        // Ensure the Prefabs directory exists in AssetDatabase
+        string prefabDir = "Assets/Prefabs";
+        if (!AssetDatabase.IsValidFolder(prefabDir))
+        {
+            AssetDatabase.CreateFolder("Assets", "Prefabs");
+            AssetDatabase.Refresh();
+        }
+
+        if (File.Exists(prefabPath))
+            File.Delete(prefabPath);
+
+        bool success = PrefabUtility.SaveAsPrefabAsset(prefabRoot, prefabPath);
+        if (!success)
+        {
+            Debug.LogError("[OreMonitor] SaveAsPrefabAsset returned false!");
+        }
+        DestroyImmediate(prefabRoot);
+
+        // Verify
+        GameObject createdPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+        if (createdPrefab != null)
+        {
+            Debug.Log("[OreMonitor] Prefab created with " + createdPrefab.transform.childCount + " children.");
+        }
+        else
+        {
+            Debug.LogError("[OreMonitor] Prefab creation verification failed!");
+        }
+    }
+
+    // Step 4: Build the AssetBundle
+    private static void BuildAssetBundle()
+    {
+        Debug.Log("[OreMonitor] Building AssetBundle...");
+
+        // Ensure output directory exists
+        if (!Directory.Exists(kAssetBundleOutputDir))
+            Directory.CreateDirectory(kAssetBundleOutputDir);
+
+        // Build the AssetBundle
+        AssetBundleBuild buildMap = new AssetBundleBuild
+        {
+            assetBundleName = kAssetBundleName,
+            assetNames = new[] { "Assets/Prefabs/OreMonitor.prefab" }
+        };
+
+        BuildPipeline.BuildAssetBundles(
+            kAssetBundleOutputDir,
+            new AssetBundleBuild[] { buildMap },
+            BuildAssetBundleOptions.None,
+            BuildTarget.StandaloneWindows64
+        );
+
+        // Verify output
+        string bundlePath = Path.Combine(kAssetBundleOutputDir, kAssetBundleName);
+        if (File.Exists(bundlePath))
+        {
+            long size = new FileInfo(bundlePath).Length;
+            Debug.Log("[OreMonitor] AssetBundle built: " + bundlePath + " (" + (size / 1024) + " KB)");
+
+            // Copy to release directory
+            string releaseDir = Path.Combine(kProjectRoot, "..", "..", "..", "releases", "testing", "v0.3.0-dev.1");
+            if (!Directory.Exists(releaseDir))
+                Directory.CreateDirectory(releaseDir);
+
+            string releasePath = Path.Combine(releaseDir, "oremonitor_assets");
+            File.Copy(bundlePath, releasePath, true);
+            Debug.Log("[OreMonitor] AssetBundle copied to release: " + releasePath);
+
+            // Compute SHA-256 for the AssetBundle
+            string hash = ComputeSHA256(releasePath);
+            Debug.Log("[OreMonitor] SHA-256: " + hash);
+        }
+        else
+        {
+            Debug.LogError("[OreMonitor] AssetBundle output not found at: " + bundlePath);
+        }
+
+        // Also copy supporting materials and textures
+        CopyAssetSupportFiles(kAssetBundleOutputDir, Path.Combine(kProjectRoot, "..", "..", "..", "releases", "testing", "v0.3.0-dev.1"));
+    }
+
+    private static void CopyAssetSupportFiles(string destDir, string releaseDir)
+    {
+        Debug.Log("[OreMonitor] Copying asset support files...");
+
+        // Copy materials
+        string[] matFiles = {
+            "Mat_OreMonitor_Main.mat",
+            "Mat_OreMonitor_Accent.mat",
+            "Mat_OreMonitor_Emissive.mat",
+            "Mat_OreMonitor_Screen.mat",
+            "Mat_OreMonitor_Mount.mat"
+        };
+        foreach (var matFile in matFiles)
+        {
+            string src = "Assets/Materials/" + matFile;
+            if (File.Exists(src))
+            {
+                string dest = Path.Combine(destDir, matFile);
+                File.Copy(src, dest, true);
+                if (Directory.Exists(releaseDir))
+                {
+                    File.Copy(src, Path.Combine(releaseDir, matFile), true);
+                }
+            }
+        }
+
+        // Copy textures
+        string[] texFiles = {
+            "OM_BaseColor.png",
+            "OM_Metallic.png",
+            "OM_Roughness.png",
+            "OM_NormalGL.png",
+            "OM_HDRP_Mask.png"
+        };
+        foreach (var texFile in texFiles)
+        {
+            string src = "Assets/Textures/" + texFile;
+            if (File.Exists(src))
+            {
+                string dest = Path.Combine(destDir, texFile);
+                File.Copy(src, dest, true);
+                if (Directory.Exists(releaseDir))
+                {
+                    File.Copy(src, Path.Combine(releaseDir, texFile), true);
+                }
+            }
+        }
+
+        // Copy the model
+        string modelSrc = "Assets/Models/OreMonitor.fbx";
+        if (File.Exists(modelSrc))
+        {
+            string dest = Path.Combine(destDir, "OreMonitor.fbx");
+            File.Copy(modelSrc, dest, true);
+            if (Directory.Exists(releaseDir))
+            {
+                File.Copy(modelSrc, Path.Combine(releaseDir, "OreMonitor.fbx"), true);
+            }
+        }
+
+        Debug.Log("[OreMonitor] Support files copied.");
+    }
+
+    private static string ComputeSHA256(string filePath)
+    {
+        using (var sha256 = System.Security.Cryptography.SHA256.Create())
+        {
+            using (var stream = File.OpenRead(filePath))
+            {
+                byte[] hash = sha256.ComputeHash(stream);
+                return BitConverter.ToString(hash).Replace("-", "").ToLowerInvariant();
+            }
+        }
+    }
+}

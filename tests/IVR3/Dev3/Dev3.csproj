@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BaseOutputPath>..\..\..\build\IVR3\core-dev3\</BaseOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Ridas.OreMonitor" HintPath="..\..\..\build\IVR3\repro\dev3\Ridas.OreMonitor.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="X:\Steam\steamapps\common\FortressCraft  Phoenix\FortressCraftPhoenix_Data\Managed\UnityEngine.CoreModule.dll" Private="false" />
+  </ItemGroup>
+</Project>
