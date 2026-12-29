@@ -1,0 +1,267 @@
+{
+  "copy": "rebuild-20261226-212131-522",
+  "models": {
+    "blend": {
+      "object_stats_identical": true,
+      "same_file_bytes": false
+    },
+    "fbx": {
+      "object_stats_identical": true,
+      "same_file_bytes": false
+    },
+    "glb": {
+      "object_stats_identical": true,
+      "same_file_bytes": true
+    },
+    "demo": {
+      "object_stats_identical": true,
+      "same_file_bytes": true
+    }
+  },
+  "png": {
+    "OreMonitor_Reference.png": {
+      "same_file_bytes": true,
+      "mean_abs_rgb_8bit": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max_rgb_8bit": 0
+    },
+    "01_Perspective.png": {
+      "same_file_bytes": false,
+      "mean_abs_rgb_8bit": [
+        0.004492390950520834,
+        0.0049173990885416664,
+        0.006135660807291667
+      ],
+      "max_rgb_8bit": 2
+    },
+    "02_Front.png": {
+      "same_file_bytes": false,
+      "mean_abs_rgb_8bit": [
+        0.004991455078125,
+        0.00617431640625,
+        0.007664998372395833
+      ],
+      "max_rgb_8bit": 3
+    },
+    "03_Profile.png": {
+      "same_file_bytes": false,
+      "mean_abs_rgb_8bit": [
+        0.0016566685267857143,
+        0.0016975911458333333,
+        0.0019949776785714284
+      ],
+      "max_rgb_8bit": 1
+    },
+    "04_Rear.png": {
+      "same_file_bytes": false,
+      "mean_abs_rgb_8bit": [
+        0.005295003255208333,
+        0.005149943033854167,
+        0.005096842447916666
+      ],
+      "max_rgb_8bit": 2
+    },
+    "05_Macro.png": {
+      "same_file_bytes": false,
+      "mean_abs_rgb_8bit": [
+        0.0048125,
+        0.006385030864197531,
+        0.007569251543209876
+      ],
+      "max_rgb_8bit": 1
+    },
+    "06_Exploded.png": {
+      "same_file_bytes": false,
+      "mean_abs_rgb_8bit": [
+        0.0031268310546875,
+        0.003290557861328125,
+        0.003566741943359375
+      ],
+      "max_rgb_8bit": 1
+    },
+    "07_Dark.png": {
+      "same_file_bytes": false,
+      "mean_abs_rgb_8bit": [
+        0.0012281768176020409,
+        0.0011634048150510204,
+        0.0009904718723426872
+      ],
+      "max_rgb_8bit": 1
+    },
+    "08_Floor.png": {
+      "same_file_bytes": false,
+      "mean_abs_rgb_8bit": [
+        0.011323603877314814,
+        0.009910481770833333,
+        0.010664243344907407
+      ],
+      "max_rgb_8bit": 1
+    },
+    "09_Wall.png": {
+      "same_file_bytes": false,
+      "mean_abs_rgb_8bit": [
+        0.009033203125,
+        0.007025462962962963,
+        0.007347366898148148
+      ],
+      "max_rgb_8bit": 1
+    },
+    "10_Ceiling.png": {
+      "same_file_bytes": false,
+      "mean_abs_rgb_8bit": [
+        0.009582067418981481,
+        0.0072368706597222224,
+        0.007364004629629629
+      ],
+      "max_rgb_8bit": 1
+    },
+    "11_Green.png": {
+      "same_file_bytes": false,
+      "mean_abs_rgb_8bit": [
+        0.0050923665364583336,
+        0.006068318684895833,
+        0.007458089192708333
+      ],
+      "max_rgb_8bit": 2
+    },
+    "12_Yellow.png": {
+      "same_file_bytes": false,
+      "mean_abs_rgb_8bit": [
+        0.0047540283203125,
+        0.006086018880208334,
+        0.0074078369140625
+      ],
+      "max_rgb_8bit": 2
+    },
+    "13_Red.png": {
+      "same_file_bytes": false,
+      "mean_abs_rgb_8bit": [
+        0.004611612955729167,
+        0.006611328125,
+        0.007530110677083333
+      ],
+      "max_rgb_8bit": 1
+    },
+    "14_White.png": {
+      "same_file_bytes": false,
+      "mean_abs_rgb_8bit": [
+        0.004915364583333333,
+        0.0064984130859375,
+        0.0073573811848958335
+      ],
+      "max_rgb_8bit": 2
+    },
+    "15_Comparison.png": {
+      "same_file_bytes": false,
+      "mean_abs_rgb_8bit": [
+        0.005843714203894616,
+        0.00456574352488227,
+        0.004823028032327861
+      ],
+      "max_rgb_8bit": 2
+    },
+    "16_Overview.png": {
+      "same_file_bytes": false,
+      "mean_abs_rgb_8bit": [
+        0.007338826960269237,
+        0.007407640062740798,
+        0.008238060974309775
+      ],
+      "max_rgb_8bit": 2
+    },
+    "17_WallDetail.png": {
+      "same_file_bytes": false,
+      "mean_abs_rgb_8bit": [
+        0.008962492766203704,
+        0.006955656828703704,
+        0.007279007523148148
+      ],
+      "max_rgb_8bit": 2
+    },
+    "Panel_Green.png": {
+      "same_file_bytes": true,
+      "mean_abs_rgb_8bit": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max_rgb_8bit": 0
+    },
+    "Panel_Red.png": {
+      "same_file_bytes": true,
+      "mean_abs_rgb_8bit": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max_rgb_8bit": 0
+    },
+    "Panel_White.png": {
+      "same_file_bytes": true,
+      "mean_abs_rgb_8bit": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max_rgb_8bit": 0
+    },
+    "Panel_Yellow.png": {
+      "same_file_bytes": true,
+      "mean_abs_rgb_8bit": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max_rgb_8bit": 0
+    },
+    "OM_BaseColor.png": {
+      "same_file_bytes": true,
+      "mean_abs_rgb_8bit": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max_rgb_8bit": 0
+    },
+    "OM_HDRP_Mask.png": {
+      "same_file_bytes": true,
+      "mean_abs_rgb_8bit": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max_rgb_8bit": 0
+    },
+    "OM_Metallic.png": {
+      "same_file_bytes": true,
+      "mean_abs_rgb_8bit": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max_rgb_8bit": 0
+    },
+    "OM_NormalGL.png": {
+      "same_file_bytes": true,
+      "mean_abs_rgb_8bit": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max_rgb_8bit": 0
+    },
+    "OM_Roughness.png": {
+      "same_file_bytes": true,
+      "mean_abs_rgb_8bit": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max_rgb_8bit": 0
+    }
+  },
+  "status": "PASS"
+}

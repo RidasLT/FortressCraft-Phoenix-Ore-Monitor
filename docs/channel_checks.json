@@ -1,0 +1,33 @@
+{
+  "HDRP": {
+    "R_max_error": 0,
+    "G_range": [
+      255,
+      255
+    ],
+    "B_range": [
+      0,
+      0
+    ],
+    "A_max_error": 0
+  },
+  "OreMonitor.glb": {
+    "max_byte_error": {
+      "base": 0,
+      "normal": 0,
+      "roughness_G": 0,
+      "metallic_B": 0
+    }
+  },
+  "OreMonitor_Demo.glb": {
+    "max_byte_error": {
+      "base": 0,
+      "normal": 0,
+      "roughness_G": 0,
+      "metallic_B": 0,
+      "demo": 0
+    }
+  },
+  "reference_sha256": "8215e087028fd5eb1dcb5db67b4ca192b271dd17e6dbc666128ce843b889e701",
+  "status": "PASS"
+}

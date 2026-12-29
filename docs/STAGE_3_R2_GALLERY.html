@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ore Monitor 0.3.0-dev.5, vaizdai</title>
+<style>
+:root{
+  --rock:#1e2022; --steel:#2a2d2f; --seam:#4a4f51; --chalk:#dedad2; --dust:#aba59b; --rust:#dd8f4b;
+  --din:Bahnschrift,"DIN Alternate","Roboto Condensed","Arial Narrow",sans-serif;
+  --cut:12px;
+}
+*{box-sizing:border-box}
+html{color-scheme:dark;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--rock);color:var(--chalk);font:400 17px/1.55 var(--din)}
+a{color:var(--rust);text-underline-offset:.2em}
+a:focus-visible,.walk input:focus-visible~.rule label,.icons a:focus-visible{outline:2px solid var(--rust);outline-offset:4px}
+h1,h2{font-stretch:75%;font-weight:600;line-height:1.02;margin:0;text-wrap:balance}
+h1{font-size:clamp(46px,6.6vw,104px);letter-spacing:-.01em}
+h2{font-size:clamp(30px,3vw,44px)}
+p{margin:.9em 0 0;max-width:62ch}
+
+.hero{position:relative;min-height:min(78vh,820px);display:flex;align-items:flex-end;overflow:hidden}
+.hero>img{position:absolute;top:0;left:0;width:116%;max-width:none;height:100%;object-fit:cover;object-position:50% 57%}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(30,32,34,.95),rgba(30,32,34,.8) 26%,rgba(30,32,34,0) 46%)}
+.hero>div{position:relative;z-index:1;width:100%;max-width:1560px;margin-inline:auto;padding:clamp(24px,5vw,72px) clamp(16px,4vw,56px)}
+.hero h1{max-width:5.4em}
+.hero p{font-size:19px;max-width:27em}
+
+nav,main,footer{max-width:1560px;margin:auto;padding-inline:clamp(16px,4vw,56px)}
+nav{display:flex;flex-wrap:wrap;gap:.4em 1.6em;padding-block:22px}
+nav a{color:var(--dust);text-decoration:none}
+nav a:hover{color:var(--chalk);text-decoration:underline}
+
+section{display:grid;grid-template-columns:minmax(240px,3fr) 9fr;gap:clamp(20px,3.4vw,56px);padding-block:clamp(44px,6vw,92px);border-top:1px solid var(--seam)}
+.say{align-self:start;position:sticky;top:28px}
+.show{display:grid;gap:clamp(14px,1.6vw,26px);min-width:0}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.wide{grid-column:1/-1}
+
+figure{margin:0;min-width:0}
+figure a{display:block}
+img{display:block;max-width:100%}
+figure img{width:100%;height:auto;clip-path:polygon(var(--cut) 0,calc(100% - var(--cut)) 0,100% var(--cut),100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,var(--cut) 100%,0 calc(100% - var(--cut)),0 var(--cut))}
+figcaption{padding-top:9px;color:var(--dust);font-size:15.5px;line-height:1.4}
+figcaption b{color:var(--chalk);font-weight:600}
+
+/* drag divider: owner's files on the left, dev.5 on the right */
+.wipe .stage{--x:50%;position:relative}
+.wipe .over{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+.wipe .stage::after{content:"";position:absolute;inset-block:0;left:calc(var(--x) - 1px);width:2px;background:var(--chalk);pointer-events:none}
+.wipe input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;appearance:none;-webkit-appearance:none}
+.wipe input::-webkit-slider-thumb{-webkit-appearance:none;width:2px;height:100%}
+.wipe input::-moz-range-thumb{width:2px;height:100%;border:0}
+.wipe .stage:focus-within{outline:2px solid var(--rust);outline-offset:4px}
+.wipe span{position:absolute;bottom:12px;padding:2px 9px;background:rgba(30,32,34,.82);font-size:15px;pointer-events:none}
+.wipe span:nth-of-type(1){left:14px}
+.wipe span:nth-of-type(2){right:14px}
+
+/* the six faces of an ore block, unfolded */
+.net{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.net figure:nth-child(1){grid-area:1/2}
+.net figure:nth-child(2){grid-area:2/1}
+.net figure:nth-child(3){grid-area:2/2}
+.net figure:nth-child(4){grid-area:2/3}
+.net figure:nth-child(5){grid-area:2/4}
+.net figure:nth-child(6){grid-area:3/2}
+
+/* distance ruler */
+.far{grid-template-columns:minmax(0,1fr)}
+.far .say{position:static}
+.walk{border:0;margin:0;padding:0;min-width:0}
+.walk legend{padding:0 0 12px;color:var(--dust)}
+.walk input{position:absolute;opacity:0;pointer-events:none}
+.frames{position:relative;aspect-ratio:16/9;max-height:74vh;margin-inline:auto}
+.frames img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s;clip-path:polygon(var(--cut) 0,calc(100% - var(--cut)) 0,100% var(--cut),100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,var(--cut) 100%,0 calc(100% - var(--cut)),0 var(--cut))}
+#m05:checked~.frames img:nth-child(1),#m10:checked~.frames img:nth-child(2),#m20:checked~.frames img:nth-child(3),#m30:checked~.frames img:nth-child(4),#m40:checked~.frames img:nth-child(5){opacity:1}
+.rule{position:relative;margin:26px 0 0;padding-bottom:78px}
+.band{height:26px;border:1px solid var(--seam);background:linear-gradient(90deg,rgb(222 218 210/1) 22.2%,rgb(222 218 210/.99) 26.7%,rgb(222 218 210/.95) 33.3%,rgb(222 218 210/.88) 40%,rgb(222 218 210/.82) 44.4%,rgb(222 218 210/.63) 55.6%,rgb(222 218 210/.40) 66.7%,rgb(222 218 210/.15) 77.8%,rgb(222 218 210/.03) 84.4%,rgb(222 218 210/0) 88.9%)}
+.rule label{position:absolute;top:26px;left:calc(var(--m)/45*100%);transform:translateX(-50%);padding:16px 8px 6px;min-width:44px;text-align:center;line-height:1.25;color:var(--dust);cursor:pointer;font-variant-numeric:tabular-nums}
+.rule label::before{content:"";position:absolute;top:0;left:50%;width:1px;height:12px;background:var(--dust)}
+.rule label b{display:block;font-size:20px;font-weight:600;color:var(--chalk)}
+.rule label:hover b{text-decoration:underline;text-underline-offset:.2em}
+#m05:checked~.rule [for=m05],#m10:checked~.rule [for=m10],#m20:checked~.rule [for=m20],#m30:checked~.rule [for=m30],#m40:checked~.rule [for=m40]{color:var(--chalk)}
+#m05:checked~.rule [for=m05]::before,#m10:checked~.rule [for=m10]::before,#m20:checked~.rule [for=m20]::before,#m30:checked~.rule [for=m30]::before,#m40:checked~.rule [for=m40]::before{width:5px;margin-left:-2px;background:var(--rust)}
+.walk input:focus-visible~.rule label{outline:0}
+#m05:focus-visible~.rule [for=m05],#m10:focus-visible~.rule [for=m10],#m20:focus-visible~.rule [for=m20],#m30:focus-visible~.rule [for=m30],#m40:focus-visible~.rule [for=m40]{outline:2px solid var(--rust);outline-offset:-2px}
+
+.icons{display:flex;flex-wrap:wrap;gap:26px}
+.icons figure>div{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;padding:14px;background:var(--steel)}
+.icons img{width:auto;max-width:none;clip-path:none}
+
+table{border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:7px 28px 7px 0;text-align:right;border-bottom:1px solid var(--seam);font-weight:400}
+thead th{color:var(--dust);vertical-align:bottom}
+th:first-child{text-align:left}
+footer{padding-bottom:60px;color:var(--dust)}
+footer::before{content:"";display:block;margin-bottom:30px;border-top:1px solid var(--seam)}
+
+@media(max-width:900px){
+  section,.two,.three{grid-template-columns:minmax(0,1fr)}
+  .say{position:static}
+  .net{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .net figure:nth-child(n){grid-area:auto}
+  .hero{min-height:0;display:block}
+  .hero>img{position:static;width:100%;height:auto;aspect-ratio:4/3}
+  .hero::after{display:none}
+  .rule label{padding-inline:0;min-width:0;font-size:12.5px;white-space:nowrap}
+  .rule label b{font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){.frames img{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <img width="1600" height="1200" src="../assets/renders/unity/dev.5/09_on_ore_block.png" alt="Ore Monitor pritvirtintas prie vario rūdos bloko uolos sienoje: tamsus metalas, nutrinti oranžiniai gaubtai, žalios lemputės, šviečiantis ekranas">
+  <div>
+    <h1>Ore Monitor 0.3.0-dev.5</h1>
+    <p>Visi vaizdai padaryti atskiroje „Unity“ laboratorijoje su žaidimo vaizdo nustatymais ir tuo pačiu paketu, kurį bandysi. Nė vienas nėra iš paties žaidimo.</p>
+    <p><a href="STAGE_3_R2_REPORT_LT.md">Ataskaita</a>, <a href="../releases/testing/v0.3.0-dev.5/OWNER_INSTRUCTIONS_LT.md">bandymo instrukcija</a>, <a href="STAGE_3_R2_PROGRESS.md">eigos lentelė</a></p>
+  </div>
+</header>
+
+<nav aria-label="Turinys">
+  <a href="#priezastis">Priežastis</a>
+  <a href="#projektas">Tavo projektas</a>
+  <a href="#puses">Iš visų pusių</a>
+  <a href="#tvirtinimas">Tvirtinimas</a>
+  <a href="#busenos">Būsenos</a>
+  <a href="#atstumas">Atstumas</a>
+  <a href="#tamsa">Tamsa ir žibintas</a>
+  <a href="#raiska">Maža raiška</a>
+  <a href="#piktograma">Piktograma</a>
+  <a href="#nasumas">Šimtas prietaisų</a>
+</nav>
+
+<main>
+<section id="priezastis">
+  <div class="say">
+    <h2>Kodėl dev.4 nesimatė?</h2>
+    <p>Žaidimas piešia režimu „GPU Resident Drawer“. dev.4 rinkinyje trūko jam reikalingų šešėliuoklio variantų, todėl vaizdo plokštė prietaisą praleido.</p>
+    <p>Raudonas kubas yra kontrolė. Jis matomas visada.</p>
+  </div>
+  <div class="show three">
+    <figure><a href="../assets/renders/unity/dev.5/cause_dev4_drawer_off.png"><img loading="lazy" width="1280" height="720" src="../assets/renders/unity/dev.5/cause_dev4_drawer_off.png" alt="Raudonas kubas ir šalia jo matomas dev.4 prietaisas"></a><figcaption><b>dev.4, režimas išjungtas.</b> Prietaisas užima 70 233 ekrano taškus.</figcaption></figure>
+    <figure><a href="../assets/renders/unity/dev.5/cause_dev4_drawer_on.png"><img loading="lazy" width="1280" height="720" src="../assets/renders/unity/dev.5/cause_dev4_drawer_on.png" alt="Matomas tik raudonas kubas, dev.4 prietaiso vieta tuščia"></a><figcaption><b>dev.4, režimas įjungtas, kaip žaidime.</b> 0 taškų.</figcaption></figure>
+    <figure><a href="../assets/renders/unity/dev.5/cause_dev5_drawer_on.png"><img loading="lazy" width="1280" height="720" src="../assets/renders/unity/dev.5/cause_dev5_drawer_on.png" alt="Raudonas kubas ir šalia jo matomas dev.5 prietaisas"></a><figcaption><b>dev.5, režimas įjungtas.</b> 67 819 taškų, tiek pat ir jį išjungus.</figcaption></figure>
+  </div>
+</section>
+
+<section id="projektas">
+  <div class="say">
+    <h2>Ar atitinka tavo projektą?</h2>
+    <p>Vilk ribą per vaizdą. Kairėje tavo nepakeisti „Substance Painter“ failai „Blender“ programoje, dešinėje dev.5. Ekranas čia išjungtas.</p>
+    <p>Kontūras sutampa 99,3–99,7 %, o įbrėžimai ir nutrinti dažai yra tose pačiose vietose.</p>
+    <p>Išjungtas ekranas dev.5 tamsesnis, nes jo paviršius padarytas matinis. Kitaip žibinto šviesoje skaičiai nublukdavo.</p>
+  </div>
+  <div class="show two">
+    <figure class="wipe wide"><div class="stage"><img loading="lazy" width="1600" height="1200" src="../assets/renders/unity/dev.5/design_front_unity.png" alt="dev.5 pasuktas iš priekio"><img class="over" loading="lazy" width="1600" height="1200" src="../assets/renders/unity/dev.5/design_front_blender.png" alt="Tas pats vaizdas iš tavo failų „Blender“ programoje"><input type="range" min="0" max="100" value="50" aria-label="Palyginimo riba, pasuktas vaizdas"><span>Tavo failai</span><span>dev.5</span></div></figure>
+    <figure class="wipe"><div class="stage"><img loading="lazy" width="1600" height="1200" src="../assets/renders/unity/dev.5/design_face_unity.png" alt="dev.5 tiesiai iš priekio"><img class="over" loading="lazy" width="1600" height="1200" src="../assets/renders/unity/dev.5/design_face_blender.png" alt="Tas pats vaizdas iš tavo failų „Blender“ programoje"><input type="range" min="0" max="100" value="50" aria-label="Palyginimo riba, priekis"><span>Tavo failai</span><span>dev.5</span></div></figure>
+    <figure class="wipe"><div class="stage"><img loading="lazy" width="1600" height="1200" src="../assets/renders/unity/dev.5/design_rear_unity.png" alt="dev.5 galinė plokštė"><img class="over" loading="lazy" width="1600" height="1200" src="../assets/renders/unity/dev.5/design_rear_blender.png" alt="Tas pats vaizdas iš tavo failų „Blender“ programoje"><input type="range" min="0" max="100" value="50" aria-label="Palyginimo riba, galas"><span>Tavo failai</span><span>dev.5</span></div></figure>
+  </div>
+</section>
+
+<section id="puses">
+  <div class="say">
+    <h2>Kaip jis atrodo iš visų pusių?</h2>
+    <p>Žaidimo spalvų korekcija ir apšvietimas, žalia būsena. Skaičiai pavyzdiniai, todėl ekrane yra žyma DEMO.</p>
+    <p>Spustelėjus vaizdą atsidaro originalas.</p>
+  </div>
+  <div class="show two">
+    <figure><a href="../assets/renders/unity/dev.5/01_front_perspective.png"><img loading="lazy" width="1600" height="1200" src="../assets/renders/unity/dev.5/01_front_perspective.png" alt="Prietaisas iš priekio, pasuktas"></a><figcaption>Priekis</figcaption></figure>
+    <figure><a href="../assets/renders/unity/dev.5/04_display_closeup.png"><img loading="lazy" width="1600" height="1200" src="../assets/renders/unity/dev.5/04_display_closeup.png" alt="Ekranas iš arti: COPPER ORE, 248,560 iš 365,000, 68.1 %, 320 per minutę, liko 12 h 57 min"></a><figcaption>Ekranas pro apsauginį stiklą</figcaption></figure>
+    <figure><a href="../assets/renders/unity/dev.5/02_side_profile.png"><img loading="lazy" width="1600" height="1200" src="../assets/renders/unity/dev.5/02_side_profile.png" alt="Prietaisas iš šono, matomas 16 cm storis"></a><figcaption>Šonas, 16 cm storio</figcaption></figure>
+    <figure><a href="../assets/renders/unity/dev.5/03_rear.png"><img loading="lazy" width="1600" height="1200" src="../assets/renders/unity/dev.5/03_rear.png" alt="Galinė tvirtinimo plokštė"></a><figcaption>Galinė tvirtinimo plokštė</figcaption></figure>
+  </div>
+</section>
+
+<section id="tvirtinimas">
+  <div class="say">
+    <h2>Ar laikosi ant visų šešių pusių?</h2>
+    <p>Vaizdai sudėti kaip išlankstytas rūdos blokas. Tekstas niekur neapverstas, prietaisas iš bloko ribų neišsikiša.</p>
+    <p>Priekis yra 98 cm pločio ir 76 cm aukščio. Bloko siena yra 1 m, tad pločio daugiau nebėra, o aukštis netempiamas.</p>
+  </div>
+  <div class="show">
+    <div class="net">
+      <figure><a href="../assets/renders/unity/dev.5/face_top.png"><img loading="lazy" width="1400" height="1050" src="../assets/renders/unity/dev.5/face_top.png" alt="Prietaisas ant viršutinės bloko pusės"></a><figcaption>Viršus</figcaption></figure>
+      <figure><a href="../assets/renders/unity/dev.5/face_left.png"><img loading="lazy" width="1400" height="1050" src="../assets/renders/unity/dev.5/face_left.png" alt="Prietaisas ant kairės bloko pusės"></a><figcaption>Kairė</figcaption></figure>
+      <figure><a href="../assets/renders/unity/dev.5/face_front.png"><img loading="lazy" width="1400" height="1050" src="../assets/renders/unity/dev.5/face_front.png" alt="Prietaisas ant priekinės bloko pusės"></a><figcaption>Priekis</figcaption></figure>
+      <figure><a href="../assets/renders/unity/dev.5/face_right.png"><img loading="lazy" width="1400" height="1050" src="../assets/renders/unity/dev.5/face_right.png" alt="Prietaisas ant dešinės bloko pusės"></a><figcaption>Dešinė</figcaption></figure>
+      <figure><a href="../assets/renders/unity/dev.5/face_back.png"><img loading="lazy" width="1400" height="1050" src="../assets/renders/unity/dev.5/face_back.png" alt="Prietaisas ant galinės bloko pusės"></a><figcaption>Galas</figcaption></figure>
+      <figure><a href="../assets/renders/unity/dev.5/face_bottom.png"><img loading="lazy" width="1400" height="1050" src="../assets/renders/unity/dev.5/face_bottom.png" alt="Prietaisas ant apatinės bloko pusės"></a><figcaption>Apačia</figcaption></figure>
+    </div>
+    <div class="show two">
+      <figure><a href="../assets/renders/unity/dev.5/contact_edge.png"><img loading="lazy" width="1400" height="1050" src="../assets/renders/unity/dev.5/contact_edge.png" alt="Iš šono matyti, kad galinė plokštė liečia rūdos paviršių"></a><figcaption>Plokštė liečia rūdą, išmatuotas tarpas 0,000 mm.</figcaption></figure>
+      <figure><a href="../assets/renders/unity/dev.5/10_on_ore_front.png"><img loading="lazy" width="1600" height="1200" src="../assets/renders/unity/dev.5/10_on_ore_front.png" alt="Prietaisas ant rūdos bloko tiesiai iš priekio, viršuje ir apačioje matyti rūda"></a><figcaption>Ant rūdos bloko sienoje. Rūda ir akmuo čia tik panašūs į žaidimo.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="busenos">
+  <div class="say">
+    <h2>Kuo skiriasi keturios būsenos?</h2>
+    <p>Kiekviena turi savo ekraną, LED spalvą ir garsą. Žaidime jas perjungia klavišas E, nusitaikius į prietaisą.</p>
+  </div>
+  <div class="show two">
+    <figure><a href="../assets/renders/unity/dev.5/05_state_active.png"><img loading="lazy" width="1600" height="1200" src="../assets/renders/unity/dev.5/05_state_active.png" alt="Žalios LED, būsena ACTIVE, liko 68.1 %"></a><figcaption><b>ACTIVE.</b> Tylus nuolatinis garsas, girdimas iki 5 m.</figcaption></figure>
+    <figure><a href="../assets/renders/unity/dev.5/06_state_paused.png"><img loading="lazy" width="1600" height="1200" src="../assets/renders/unity/dev.5/06_state_paused.png" alt="Geltonos LED, būsena PAUSED, 100 %"></a><figcaption><b>PAUSED.</b> Signalas kas 30 s, girdimas iki 20 m.</figcaption></figure>
+    <figure><a href="../assets/renders/unity/dev.5/07_state_lowresource.png"><img loading="lazy" width="1600" height="1200" src="../assets/renders/unity/dev.5/07_state_lowresource.png" alt="Raudonos LED, būsena LOW RESOURCE, liko 5 %"></a><figcaption><b>LOW RESOURCE.</b> Signalas kas 15 s, girdimas iki 20 m.</figcaption></figure>
+    <figure><a href="../assets/renders/unity/dev.5/08_state_depleted.png"><img loading="lazy" width="1600" height="1200" src="../assets/renders/unity/dev.5/08_state_depleted.png" alt="Baltos LED, būsena DEPLETED, 0 %"></a><figcaption><b>DEPLETED.</b> Signalas kas 5 s, girdimas iki 20 m.</figcaption></figure>
+  </div>
+</section>
+
+<section id="atstumas" class="far">
+  <div class="say">
+    <h2>Kas matosi iš toli?</h2>
+    <p>Iki 10 m ekranas visiškai aiškus, paskui tolygiai blanksta ir liejasi, nuo 40 m yra tamsus. LED ir korpusas nesikeičia.</p>
+  </div>
+  <div class="show">
+    <fieldset class="walk">
+      <legend>Pasirink atstumą. Juostos šviesumas rodo išmatuotą ekrano ryškumą.</legend>
+      <input type="radio" name="m" id="m05"><input type="radio" name="m" id="m10"><input type="radio" name="m" id="m20" checked><input type="radio" name="m" id="m30"><input type="radio" name="m" id="m40">
+      <div class="frames">
+        <img width="1600" height="900" src="../assets/renders/unity/dev.5/distance_05m.png" alt="5 m: ekranas ryškus ir aiškus">
+        <img width="1600" height="900" src="../assets/renders/unity/dev.5/distance_10m.png" alt="10 m: ekranas ryškus ir aiškus">
+        <img width="1600" height="900" src="../assets/renders/unity/dev.5/distance_20m.png" alt="20 m: ekranas šiek tiek išlietas ir blankesnis">
+        <img width="1600" height="900" src="../assets/renders/unity/dev.5/distance_30m.png" alt="30 m: ekranas labai išlietas, vos šviečia">
+        <img width="1600" height="900" src="../assets/renders/unity/dev.5/distance_40m.png" alt="40 m: ekranas visiškai tamsus, LED šviečia kaip anksčiau">
+      </div>
+      <div class="rule">
+        <div class="band"></div>
+        <label for="m05" style="--m:5"><b>5 m</b>100 %</label>
+        <label for="m10" style="--m:10"><b>10 m</b>100 %</label>
+        <label for="m20" style="--m:20"><b>20 m</b>64 %</label>
+        <label for="m30" style="--m:30"><b>30 m</b>13 %</label>
+        <label for="m40" style="--m:40"><b>40 m</b>0 %</label>
+      </div>
+    </fieldset>
+    <p>Šie kadrai daryti pro ilgą objektyvą, kad prietaisas visur būtų vienodo dydžio ir matytųsi pats efektas. Žemiau – tas pats žaidėjo akimis. Iš kairės 5, 10, 20, 30 ir 40 m.</p>
+    <figure><a href="../assets/renders/unity/dev.5/distance_player_view.png"><img width="2432" height="360" loading="lazy" src="../assets/renders/unity/dev.5/distance_player_view.png" alt="Penkios iškarpos įprastu matymo lauku, prietaisas su atstumu mažėja"></a><figcaption>Įprastas matymo laukas (80°). Vienas taškas čia yra vienas 4K ekrano taškas.</figcaption></figure>
+    <figure><a href="../assets/renders/unity/dev.5/distance_zoom_view.png"><img width="3232" height="480" loading="lazy" src="../assets/renders/unity/dev.5/distance_zoom_view.png" alt="Penkios iškarpos priartinus vaizdą, ekranas iš 20 m dar įskaitomas"></a><figcaption>Priartinus klavišu Z (20°).</figcaption></figure>
+  </div>
+</section>
+
+<section id="tamsa">
+  <div class="say">
+    <h2>Ar skaitoma tamsoje ir su žibintu?</h2>
+    <p>Tamsoje šviečia tik ekranas ir LED. Prietaisas aplinkos neapšviečia.</p>
+    <p>Įjungus žibintą stiklo įbrėžimai paryškėja, bet skaičiai lieka įskaitomi. Jei žibinto atspindys pataiko tiesiai į skaičius, dalį jų uždengia. Tada užtenka pasislinkti.</p>
+  </div>
+  <div class="show two">
+    <figure class="wide"><a href="../assets/renders/unity/dev.5/headlamp_standing.png"><img loading="lazy" width="1600" height="900" src="../assets/renders/unity/dev.5/headlamp_standing.png" alt="Vidutinio stiprumo žibintas apšviečia sieną ir prietaisą, skaičiai įskaitomi"></a><figcaption>Vidutinis žibintas, 1,2 m, žaidėjas stovi priešais.</figcaption></figure>
+    <figure><a href="../assets/renders/unity/dev.5/headlamp_reflection.png"><img loading="lazy" width="1600" height="900" src="../assets/renders/unity/dev.5/headlamp_reflection.png" alt="Žibinto atspindys šviečia ekrano viduryje ir uždengia kelis skaitmenis"></a><figcaption>Blogiausias atvejis, atspindys tiksliai viduryje.</figcaption></figure>
+    <figure><a href="../assets/renders/unity/dev.5/11_dark_cave.png"><img loading="lazy" width="1600" height="1200" src="../assets/renders/unity/dev.5/11_dark_cave.png" alt="Visiškoje tamsoje matyti tik ekranas ir keturios LED"></a><figcaption>Tamsus urvas be žibinto.</figcaption></figure>
+  </div>
+</section>
+
+<section id="raiska">
+  <div class="say">
+    <h2>O jei žaidimas sumažina raišką?</h2>
+    <p>Kad kadrai būtų sklandūs, žaidimas kartais piešia mažesnį vaizdą ir jį padidina. DLSS modas daro tą patį.</p>
+    <p>Pirmasis mano variantas tada rodė dvigubas raides. Dabar vaizdas liejasi taip pat kaip visa raiška.</p>
+  </div>
+  <div class="show">
+    <figure><a href="../assets/renders/unity/dev.5/scaled_30m.png"><img width="1936" height="480" loading="lazy" src="../assets/renders/unity/dev.5/scaled_30m.png" alt="Trys ekrano vaizdai iš 30 m: viduriniame matomos dvigubos raidės, kraštiniai lygiai išlieti"></a><figcaption>30 m, pro ilgą objektyvą. Iš kairės: visa raiška, 32 % prieš pataisą, 32 % dabar.</figcaption></figure>
+    <figure><a href="../assets/renders/unity/dev.5/scaled_2m.png"><img width="2176" height="560" loading="lazy" src="../assets/renders/unity/dev.5/scaled_2m.png" alt="Trys ekrano vaizdai iš 2 m skirtinga raiška, pagrindiniai skaičiai visur įskaitomi"></a><figcaption>2 m. Iš kairės: 100 %, 32 % ir 23 % raiškos. Smulkiausi užrašai suprastėja, pagrindiniai skaičiai lieka aiškūs.</figcaption></figure>
+  </div>
+</section>
+
+<section id="piktograma">
+  <div class="say">
+    <h2>Kaip atrodo nauja piktograma?</h2>
+    <p>Tas pats modelis su tavo tekstūromis, pasuktas 36°. Inventoriuje žaidimas naudoja mažiausią, 64 × 64.</p>
+  </div>
+  <div class="show">
+    <div class="icons">
+      <figure><div><a href="../assets/icons/dev.5/Inventory_1024.png"><img loading="lazy" width="256" height="256" src="../assets/icons/dev.5/Inventory_256.png" alt="Nauja piktograma, 256 taškai"></a><img loading="lazy" width="128" height="128" src="../assets/icons/dev.5/Inventory_128.png" alt="Nauja piktograma, 128 taškai"><img loading="lazy" width="64" height="64" src="../assets/icons/dev.5/Inventory_64.png" alt="Nauja piktograma, 64 taškai"></div><figcaption><b>dev.5</b></figcaption></figure>
+      <figure><div><a href="../assets/icons/Inventory_1024.png"><img loading="lazy" width="256" height="256" src="../assets/icons/Inventory_256.png" alt="Ankstesnė piktograma, 256 taškai"></a><img loading="lazy" width="128" height="128" src="../assets/icons/Inventory_128.png" alt="Ankstesnė piktograma, 128 taškai"><img loading="lazy" width="64" height="64" src="../assets/icons/Inventory_64.png" alt="Ankstesnė piktograma, 64 taškai"></div><figcaption><b>dev.4</b>, išsaugota</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="nasumas">
+  <div class="say">
+    <h2>Ar pakelia šimtą prietaisų?</h2>
+    <p>Pridėtas laikas vienam 4K kadrui, kai visi prietaisai matomi. Visas kadras truko 4–⁠5 ms. Pakartojus matavimą skaičiai skyrėsi ne daugiau kaip 0,14 ms.</p>
+    <table>
+      <thead><tr><th scope="col">Prietaisų</th><th scope="col">Režimas<br>įjungtas</th><th scope="col">Režimas<br>išjungtas</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">1</th><td>0,02 ms</td><td>0,19 ms</td></tr>
+        <tr><th scope="row">10</th><td>0,22 ms</td><td>0,23 ms</td></tr>
+        <tr><th scope="row">50</th><td>0,28 ms</td><td>0,50 ms</td></tr>
+        <tr><th scope="row">100</th><td>0,34 ms</td><td>0,72 ms</td></tr>
+      </tbody>
+    </table>
+    <p>Režimas yra tas pats „GPU Resident Drawer“, žaidime jis įjungtas. Matuota RTX 4090 laboratorijoje, ne žaidime.</p>
+  </div>
+  <div class="show">
+    <figure><a href="../assets/renders/unity/dev.5/wall_100.png"><img loading="lazy" width="2400" height="1350" src="../assets/renders/unity/dev.5/wall_100.png" alt="Siena su šimtu prietaisų visomis keturiomis būsenomis"></a><figcaption>Šimtas prietaisų, po dvidešimt penkis kiekvienos būsenos.</figcaption></figure>
+  </div>
+</section>
+</main>
+
+<footer>Kiekvieno vaizdo šaltinis ir kontrolinė suma yra faile <a href="../logs/R2/evidence.json">evidence.json</a>.</footer>
+
+<script>
+for (const i of document.querySelectorAll('.wipe input')) i.addEventListener('input', () => i.parentElement.style.setProperty('--x', i.value + '%'));
+</script>
+</body>
+</html>

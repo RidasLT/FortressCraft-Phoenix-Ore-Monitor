@@ -1,0 +1,886 @@
+{
+  "blender": "4.5.18 LTS",
+  "formats": {
+    "blend": {
+      "bytes": 12385277,
+      "sha256": "a19427b4731c820f59f5cdfef67299a054db9792cf06e66988345b454dab9c14",
+      "triangles": 23398,
+      "vertices": 12088,
+      "materials": 7,
+      "bounds_m": [
+        -0.49,
+        -0.162,
+        -0.378,
+        0.49,
+        0.0,
+        0.378
+      ],
+      "images": [
+        {
+          "name": "OM_BaseColor.png",
+          "packed": true,
+          "color_space": "sRGB"
+        },
+        {
+          "name": "OM_Metallic.png",
+          "packed": true,
+          "color_space": "Non-Color"
+        },
+        {
+          "name": "OM_NormalGL.png",
+          "packed": true,
+          "color_space": "Non-Color"
+        },
+        {
+          "name": "OM_Roughness.png",
+          "packed": true,
+          "color_space": "Non-Color"
+        }
+      ],
+      "objects": {
+        "DisplayGlass": {
+          "triangles": 92,
+          "vertices": 48,
+          "slot": "OM | AR cover",
+          "bounds_m": [
+            -0.357,
+            -0.135,
+            -0.215,
+            0.357,
+            -0.1335,
+            0.215
+          ],
+          "bad": {}
+        },
+        "DisplaySurface": {
+          "triangles": 6,
+          "vertices": 8,
+          "slot": "OM | Display - dynamic UV0",
+          "bounds_m": [
+            -0.36,
+            -0.1325,
+            -0.22,
+            0.36,
+            -0.1325,
+            0.22
+          ],
+          "bad": {}
+        },
+        "Fasteners": {
+          "triangles": 1888,
+          "vertices": 960,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.3841864,
+            -0.15604,
+            -0.3233949,
+            0.3841864,
+            -0.0001275,
+            0.3233949
+          ],
+          "bad": {}
+        },
+        "FrontFrame": {
+          "triangles": 2664,
+          "vertices": 1352,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.474,
+            -0.151,
+            -0.351,
+            0.474,
+            -0.106,
+            0.351
+          ],
+          "bad": {}
+        },
+        "Indicator_Bottom": {
+          "triangles": 184,
+          "vertices": 96,
+          "slot": "OM | LED Bottom",
+          "bounds_m": [
+            -0.111,
+            -0.16,
+            -0.378,
+            0.111,
+            -0.1085,
+            -0.312
+          ],
+          "bad": {}
+        },
+        "Indicator_Left": {
+          "triangles": 184,
+          "vertices": 96,
+          "slot": "OM | LED Left",
+          "bounds_m": [
+            -0.49,
+            -0.16,
+            -0.087,
+            -0.435,
+            -0.1085,
+            0.087
+          ],
+          "bad": {}
+        },
+        "Indicator_Right": {
+          "triangles": 184,
+          "vertices": 96,
+          "slot": "OM | LED Right",
+          "bounds_m": [
+            0.435,
+            -0.16,
+            -0.087,
+            0.49,
+            -0.1085,
+            0.087
+          ],
+          "bad": {}
+        },
+        "Indicator_Top": {
+          "triangles": 184,
+          "vertices": 96,
+          "slot": "OM | LED Top",
+          "bounds_m": [
+            -0.111,
+            -0.16,
+            0.312,
+            0.111,
+            -0.1085,
+            0.378
+          ],
+          "bad": {}
+        },
+        "LampBezels": {
+          "triangles": 5168,
+          "vertices": 2624,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.48945,
+            -0.162,
+            -0.37745,
+            0.48945,
+            -0.094,
+            0.37745
+          ],
+          "bad": {}
+        },
+        "MainHousing": {
+          "triangles": 2808,
+          "vertices": 1440,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.486,
+            -0.143,
+            -0.374,
+            0.486,
+            -0.026,
+            0.374
+          ],
+          "bad": {}
+        },
+        "OrangeTrim": {
+          "triangles": 2240,
+          "vertices": 1152,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.4795,
+            -0.146,
+            -0.353,
+            0.4795,
+            -0.058,
+            0.353
+          ],
+          "bad": {}
+        },
+        "RearMount": {
+          "triangles": 2500,
+          "vertices": 1288,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.445,
+            -0.032,
+            -0.324,
+            0.445,
+            0.0,
+            0.324
+          ],
+          "bad": {}
+        },
+        "VentilationDetails": {
+          "triangles": 5296,
+          "vertices": 2832,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.4735,
+            -0.154,
+            -0.353,
+            0.4735,
+            -0.051,
+            0.353
+          ],
+          "bad": {}
+        }
+      }
+    },
+    "fbx": {
+      "bytes": 688396,
+      "sha256": "c6ed672f227aaca7e272d967cc6e6784fe6621abed4f92a7787a3f9cc53c9787",
+      "triangles": 23398,
+      "vertices": 12088,
+      "materials": 7,
+      "bounds_m": [
+        -0.49,
+        -0.1620001,
+        -0.378,
+        0.49,
+        1e-07,
+        0.378
+      ],
+      "images": [
+        {
+          "name": "OM_BaseColor.png",
+          "packed": false,
+          "color_space": "sRGB"
+        },
+        {
+          "name": "OM_Metallic.png",
+          "packed": false,
+          "color_space": "Non-Color"
+        },
+        {
+          "name": "OM_NormalGL.png",
+          "packed": false,
+          "color_space": "Non-Color"
+        },
+        {
+          "name": "OM_Roughness.png",
+          "packed": false,
+          "color_space": "Non-Color"
+        }
+      ],
+      "objects": {
+        "DisplayGlass": {
+          "triangles": 92,
+          "vertices": 48,
+          "slot": "OM | AR cover",
+          "bounds_m": [
+            -0.357,
+            -0.135,
+            -0.215,
+            0.357,
+            -0.1335,
+            0.215
+          ],
+          "bad": {}
+        },
+        "DisplaySurface": {
+          "triangles": 6,
+          "vertices": 8,
+          "slot": "OM | Display - dynamic UV0",
+          "bounds_m": [
+            -0.36,
+            -0.1325,
+            -0.22,
+            0.36,
+            -0.1325,
+            0.22
+          ],
+          "bad": {}
+        },
+        "Fasteners": {
+          "triangles": 1888,
+          "vertices": 960,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.3841864,
+            -0.15604,
+            -0.3233948,
+            0.3841864,
+            -0.0001275,
+            0.3233949
+          ],
+          "bad": {}
+        },
+        "FrontFrame": {
+          "triangles": 2664,
+          "vertices": 1352,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.474,
+            -0.1510001,
+            -0.351,
+            0.474,
+            -0.106,
+            0.351
+          ],
+          "bad": {}
+        },
+        "Indicator_Bottom": {
+          "triangles": 184,
+          "vertices": 96,
+          "slot": "OM | LED Bottom",
+          "bounds_m": [
+            -0.111,
+            -0.1600001,
+            -0.378,
+            0.111,
+            -0.1085001,
+            -0.312
+          ],
+          "bad": {}
+        },
+        "Indicator_Left": {
+          "triangles": 184,
+          "vertices": 96,
+          "slot": "OM | LED Left",
+          "bounds_m": [
+            -0.49,
+            -0.16,
+            -0.087,
+            -0.435,
+            -0.1085,
+            0.087
+          ],
+          "bad": {}
+        },
+        "Indicator_Right": {
+          "triangles": 184,
+          "vertices": 96,
+          "slot": "OM | LED Right",
+          "bounds_m": [
+            0.435,
+            -0.16,
+            -0.087,
+            0.49,
+            -0.1085,
+            0.087
+          ],
+          "bad": {}
+        },
+        "Indicator_Top": {
+          "triangles": 184,
+          "vertices": 96,
+          "slot": "OM | LED Top",
+          "bounds_m": [
+            -0.111,
+            -0.1599999,
+            0.312,
+            0.111,
+            -0.1084999,
+            0.378
+          ],
+          "bad": {}
+        },
+        "LampBezels": {
+          "triangles": 5168,
+          "vertices": 2624,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.48945,
+            -0.1620001,
+            -0.37745,
+            0.48945,
+            -0.0939999,
+            0.37745
+          ],
+          "bad": {}
+        },
+        "MainHousing": {
+          "triangles": 2808,
+          "vertices": 1440,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.486,
+            -0.1430001,
+            -0.374,
+            0.486,
+            -0.0259999,
+            0.374
+          ],
+          "bad": {}
+        },
+        "OrangeTrim": {
+          "triangles": 2240,
+          "vertices": 1152,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.4795,
+            -0.146,
+            -0.353,
+            0.4795,
+            -0.0579999,
+            0.353
+          ],
+          "bad": {}
+        },
+        "RearMount": {
+          "triangles": 2500,
+          "vertices": 1288,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.445,
+            -0.0320001,
+            -0.324,
+            0.445,
+            1e-07,
+            0.324
+          ],
+          "bad": {}
+        },
+        "VentilationDetails": {
+          "triangles": 5296,
+          "vertices": 2832,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.4735,
+            -0.1540001,
+            -0.353,
+            0.4735,
+            -0.0509999,
+            0.353
+          ],
+          "bad": {}
+        }
+      }
+    },
+    "glb": {
+      "bytes": 16171732,
+      "sha256": "7377a8ab3f0cdb81c98dc8ba9df2424292d2f3426b2cf15323e73b73fe5602c5",
+      "triangles": 23398,
+      "vertices": 47301,
+      "materials": 7,
+      "bounds_m": [
+        -0.49,
+        -0.162,
+        -0.378,
+        0.49,
+        0.0,
+        0.378
+      ],
+      "images": [
+        {
+          "name": "OM_BaseColor",
+          "packed": true,
+          "color_space": "sRGB"
+        },
+        {
+          "name": "OM_Metallic-OM_Roughness",
+          "packed": true,
+          "color_space": "Non-Color"
+        },
+        {
+          "name": "OM_NormalGL",
+          "packed": true,
+          "color_space": "Non-Color"
+        }
+      ],
+      "objects": {
+        "DisplayGlass": {
+          "triangles": 92,
+          "vertices": 192,
+          "slot": "OM | AR cover",
+          "bounds_m": [
+            -0.357,
+            -0.135,
+            -0.215,
+            0.357,
+            -0.1335,
+            0.215
+          ],
+          "bad": {}
+        },
+        "DisplaySurface": {
+          "triangles": 6,
+          "vertices": 8,
+          "slot": "OM | Display - dynamic UV0",
+          "bounds_m": [
+            -0.36,
+            -0.1325,
+            -0.22,
+            0.36,
+            -0.1325,
+            0.22
+          ],
+          "bad": {}
+        },
+        "Fasteners": {
+          "triangles": 1888,
+          "vertices": 3125,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.3841864,
+            -0.15604,
+            -0.3233949,
+            0.3841864,
+            -0.0001275,
+            0.3233949
+          ],
+          "bad": {}
+        },
+        "FrontFrame": {
+          "triangles": 2664,
+          "vertices": 5272,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.474,
+            -0.151,
+            -0.351,
+            0.474,
+            -0.106,
+            0.351
+          ],
+          "bad": {}
+        },
+        "Indicator_Bottom": {
+          "triangles": 184,
+          "vertices": 384,
+          "slot": "OM | LED Bottom",
+          "bounds_m": [
+            -0.111,
+            -0.16,
+            -0.378,
+            0.111,
+            -0.1085,
+            -0.312
+          ],
+          "bad": {}
+        },
+        "Indicator_Left": {
+          "triangles": 184,
+          "vertices": 384,
+          "slot": "OM | LED Left",
+          "bounds_m": [
+            -0.49,
+            -0.16,
+            -0.087,
+            -0.435,
+            -0.1085,
+            0.087
+          ],
+          "bad": {}
+        },
+        "Indicator_Right": {
+          "triangles": 184,
+          "vertices": 384,
+          "slot": "OM | LED Right",
+          "bounds_m": [
+            0.435,
+            -0.16,
+            -0.087,
+            0.49,
+            -0.1085,
+            0.087
+          ],
+          "bad": {}
+        },
+        "Indicator_Top": {
+          "triangles": 184,
+          "vertices": 384,
+          "slot": "OM | LED Top",
+          "bounds_m": [
+            -0.111,
+            -0.16,
+            0.312,
+            0.111,
+            -0.1085,
+            0.378
+          ],
+          "bad": {}
+        },
+        "LampBezels": {
+          "triangles": 5168,
+          "vertices": 10368,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.48945,
+            -0.162,
+            -0.37745,
+            0.48945,
+            -0.094,
+            0.37745
+          ],
+          "bad": {}
+        },
+        "MainHousing": {
+          "triangles": 2808,
+          "vertices": 5664,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.486,
+            -0.143,
+            -0.374,
+            0.486,
+            -0.026,
+            0.374
+          ],
+          "bad": {}
+        },
+        "OrangeTrim": {
+          "triangles": 2240,
+          "vertices": 4512,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.4795,
+            -0.146,
+            -0.353,
+            0.4795,
+            -0.058,
+            0.353
+          ],
+          "bad": {}
+        },
+        "RearMount": {
+          "triangles": 2500,
+          "vertices": 5196,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.445,
+            -0.032,
+            -0.324,
+            0.445,
+            0.0,
+            0.324
+          ],
+          "bad": {}
+        },
+        "VentilationDetails": {
+          "triangles": 5296,
+          "vertices": 11428,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.4735,
+            -0.154,
+            -0.353,
+            0.4735,
+            -0.051,
+            0.353
+          ],
+          "bad": {}
+        }
+      }
+    },
+    "demo": {
+      "bytes": 16595788,
+      "sha256": "899a0f7450a3fcdd1fd4f46a9748d623df97ea68d774e2fe84517767cbfbdabf",
+      "triangles": 23398,
+      "vertices": 47301,
+      "materials": 7,
+      "bounds_m": [
+        -0.49,
+        -0.162,
+        -0.378,
+        0.49,
+        0.0,
+        0.378
+      ],
+      "images": [
+        {
+          "name": "OM_BaseColor",
+          "packed": true,
+          "color_space": "sRGB"
+        },
+        {
+          "name": "OM_Metallic-OM_Roughness",
+          "packed": true,
+          "color_space": "Non-Color"
+        },
+        {
+          "name": "OM_NormalGL",
+          "packed": true,
+          "color_space": "Non-Color"
+        },
+        {
+          "name": "Panel_Green",
+          "packed": true,
+          "color_space": "sRGB"
+        }
+      ],
+      "objects": {
+        "DisplayGlass": {
+          "triangles": 92,
+          "vertices": 192,
+          "slot": "OM | AR cover",
+          "bounds_m": [
+            -0.357,
+            -0.135,
+            -0.215,
+            0.357,
+            -0.1335,
+            0.215
+          ],
+          "bad": {}
+        },
+        "DisplaySurface": {
+          "triangles": 6,
+          "vertices": 8,
+          "slot": "OM | Display - dynamic UV0",
+          "bounds_m": [
+            -0.36,
+            -0.1325,
+            -0.22,
+            0.36,
+            -0.1325,
+            0.22
+          ],
+          "bad": {}
+        },
+        "Fasteners": {
+          "triangles": 1888,
+          "vertices": 3125,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.3841864,
+            -0.15604,
+            -0.3233949,
+            0.3841864,
+            -0.0001275,
+            0.3233949
+          ],
+          "bad": {}
+        },
+        "FrontFrame": {
+          "triangles": 2664,
+          "vertices": 5272,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.474,
+            -0.151,
+            -0.351,
+            0.474,
+            -0.106,
+            0.351
+          ],
+          "bad": {}
+        },
+        "Indicator_Bottom": {
+          "triangles": 184,
+          "vertices": 384,
+          "slot": "OM | LED Bottom",
+          "bounds_m": [
+            -0.111,
+            -0.16,
+            -0.378,
+            0.111,
+            -0.1085,
+            -0.312
+          ],
+          "bad": {}
+        },
+        "Indicator_Left": {
+          "triangles": 184,
+          "vertices": 384,
+          "slot": "OM | LED Left",
+          "bounds_m": [
+            -0.49,
+            -0.16,
+            -0.087,
+            -0.435,
+            -0.1085,
+            0.087
+          ],
+          "bad": {}
+        },
+        "Indicator_Right": {
+          "triangles": 184,
+          "vertices": 384,
+          "slot": "OM | LED Right",
+          "bounds_m": [
+            0.435,
+            -0.16,
+            -0.087,
+            0.49,
+            -0.1085,
+            0.087
+          ],
+          "bad": {}
+        },
+        "Indicator_Top": {
+          "triangles": 184,
+          "vertices": 384,
+          "slot": "OM | LED Top",
+          "bounds_m": [
+            -0.111,
+            -0.16,
+            0.312,
+            0.111,
+            -0.1085,
+            0.378
+          ],
+          "bad": {}
+        },
+        "LampBezels": {
+          "triangles": 5168,
+          "vertices": 10368,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.48945,
+            -0.162,
+            -0.37745,
+            0.48945,
+            -0.094,
+            0.37745
+          ],
+          "bad": {}
+        },
+        "MainHousing": {
+          "triangles": 2808,
+          "vertices": 5664,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.486,
+            -0.143,
+            -0.374,
+            0.486,
+            -0.026,
+            0.374
+          ],
+          "bad": {}
+        },
+        "OrangeTrim": {
+          "triangles": 2240,
+          "vertices": 4512,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.4795,
+            -0.146,
+            -0.353,
+            0.4795,
+            -0.058,
+            0.353
+          ],
+          "bad": {}
+        },
+        "RearMount": {
+          "triangles": 2500,
+          "vertices": 5196,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.445,
+            -0.032,
+            -0.324,
+            0.445,
+            0.0,
+            0.324
+          ],
+          "bad": {}
+        },
+        "VentilationDetails": {
+          "triangles": 5296,
+          "vertices": 11428,
+          "slot": "OM | Armour atlas",
+          "bounds_m": [
+            -0.4735,
+            -0.154,
+            -0.353,
+            0.4735,
+            -0.051,
+            0.353
+          ],
+          "bad": {}
+        }
+      }
+    }
+  },
+  "errors": [],
+  "status": "PASS"
+}

@@ -1,0 +1,21 @@
+# IV etapas · Ridas.OreMonitor 0.4.0-dev.1
+
+2026-12-27. Darbas vyksta tik projekto viduje. Žaidimo ir Steam nepaleidžiu, gyvų įrašų ir Mods nekeičiu.
+
+- IV.1 PASS. Perskaityti III.R2 eiga, ataskaita, galerija, instrukcija, src ir išskleistas dev.5. Faktinė Windows 11 Pro, i9-10900K, 63,9 GiB, RTX 4090, 3840×2160. Player.log D3D12 FL12.1. UnityPlayer ir redaktorius 6000.2.7f2, HDRP 17.2.0. Originalų ir šaltinių SHA-256 surinktos logs/IV/before.csv. Kopijos backups/IV. Dev.5 manifestas sutampa. Izoliuota kontrolė 44/44 (logs/IV/baseline.log). Pirmąjį kelią atmetė R2 testo katalogo apsauga, pakartota jo leidžiamame build/R2/iv-control. Rezervuota tuščia 0.4.0-dev.1 versija.
+- IV.2. Patikrintas Assembly-CSharp, TerrainData, WaypointMachine, BaseOreMonitor, OreExtractor, Segment, DiskSerialiser, SurvivalDigScript. Tęsiu pagal šešių sienų ir mValue taisyklę. GPU laisvos atminties mažai, kitų procesų neliečiu.
+- IV.3–9. Sukurta vietinių tipų lentelė, iteracinė telkinio paieška, bendras tikrinimo biudžetas, nekintama narystė, B bazė, 60 s istorija, būsena ir ETA. Integracijos patikros dar laukia.
+- IV.10. Visi 11 .webp iš tiesų PNG RGBA. Patikrintos nutolusios alfa šiukšlės iki 7/255, sukurtos 22 atskiros kopijos. logs/IV/icons.csv. GPU atminties atsirado 22 GiB.
+- IV.11–13. Ekranas generuojamas iš rodmenų ir bendro šrifto bei piktogramų rinkinio. Dev.5 geometrija, LED, garso kopijos ir atstumo šešėliuoklis lieka tame pačiame rinkinyje. Pašalintas E valdiklis. Pridėtas v2 įrašas ir v1 skaitytuvas. Pirmas Release kompiliavimas be klaidų ir įspėjimų.
+- IV.14. Pirmas vietinis testas 55/56 aptiko 153 Name=Biomass ir IconName=Emeralds skirtumą, ištaisyta. Papildytas dviejų tikrų Segment ir WorldFrustrum objektų su dirbtiniais duomenimis testas. Iš viso 57/57. Modeliavimas 55/55, įskaitant 100 stebėtojų, nepilną ribą ir 40 000 blokų. DiskArchiver riboja visą segmentą iki 983 040 B, todėl didelius medžius suspaudžiu ir riboju. Laboratorijoje abi GRD būsenos matomos, 24 tvirtinimo padėtys tinkamos. Garso bandymas 21/21. Senasis 1,5 % per 25 cm slenkstis aptiko per greitą blankimą, 2,59 % ir 2,62 % su skirtingomis tekstūromis. Linijinių mip lygių variante 1,57 %. Slenksčio nekeičiu.
+
+## Rido patvirtinta pačiame žaidime
+
+- v0.3.0-dev.4 – FAIL LIVE. Pastatytas prietaisas nematomas, garso nesigirdėjo. Statymo ir nuėmimo sąveikos veikė.
+- v0.3.0-dev.5 – Ridas patvirtino matomą, tinkamai ant rūdos atrodantį modelį, teisingas savo tekstūras, aiškiai skaitomą ekraną, tolygų liejimąsi ir blankimą, erdvinį garsą ir jo slopimą tolstant, rankinį DEMO perjungimą ir keturias teisingas LED spalvas. Išvaizda ir atstumo efektai savininką tenkina. Tai IV etapo atskaitos versija.
+- Šis patvirtinimas neapima visų šešių krypčių, tikslaus grąžinto kiekio, atramos iškasimo, segmentų ir įrašymo ciklų, kiekvieno garso lygio ar sąveikos su grafikos modais. IV etapo versija žaidime dar nebandyta.
+- IV.14 PASS laboratorijoje. Tiesinės RGB111110Float mip grandinės bandymas ir tik blankimo laipsnio korekcija 1,5 → 1,4 išlaikė dev.5 atstumo parametrus ir davė 1,48 % didžiausią žingsnį. Kandidatas 57/57 vietinių, 55/55 modeliuotų, 7/7 atstumo, 7/7 valymo ir 6/6 našumo patikrų. Žr. logs/IV/*-candidate.log.
+- IV.15 PASS. Užduoties 20 skyriaus V.1–V.11 tekstas nukopijuotas tiksliai ir palygintas su šaltiniu. Kodo šiam etapui nėra.
+- IV.16. Pradedamas unikalaus paketo kūrimas ir išskleistų failų patikra. Į Mods nerašoma.
+- IV.16 PASS. Abu ZIP 15 701 641 B, SHA-256 B26E865671BB13F4106DC5CC6229835055CC174C76ECBBC24215E2AF36101FD6. 21/21 failų po išskleidimo sutampa, atskiras kompiliavimas grąžino identišką DLL. Galutinė vietinė 57/57, modeliuota 55/55 ir GPU bei garso laboratorija 62/62. 49 originalūs kadrai ir jų SHA-256 įrašyti logs/IV/evidence.json. Skaitant dviejų brūkšnelių kontrastą pradinis skaitmenų laukas buvo per platus, patikrinta pagal pačių ženklų užimamą sritį, slenkstis išliko 3. Ankstesnės išvaizdos atskaitą patvirtino Ridas.
+- Dev.5 originalai ir įdiegtos versijos 8 failai sutampa su pradine būsena. Standartinė dev.5 grįžimo kopija taip pat patikrinta. Bandymo instrukcija, ribos ir po laboratorijos uždarymo fiksuoti Unity įspėjimai pateikti STAGE_4_REPORT_LT.md. Tikros aplinkos IV bandymas NOT TESTED. Išvada READY FOR OWNER LIVE TEST. Čia IV etapo darbai baigiami.

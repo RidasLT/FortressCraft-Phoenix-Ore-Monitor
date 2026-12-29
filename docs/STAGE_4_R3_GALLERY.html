@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ore Monitor 0.4.0-dev.4, GPU kadrai</title>
+<style>
+/* The surround is a neutral mid grey, as in a grading room: glowing pictures look brighter on black and duller on white. */
+:root{--room:#343536;--well:#2b2c2d;--line:#505152;--ink:#f0efec;--dim:#bdbbb5;--old:#338ced;--new:#e76624;
+ --head:Bahnschrift,"DIN Alternate","Segoe UI Semibold",sans-serif;--body:"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+html{color-scheme:dark;scroll-behavior:smooth}
+body{margin:0;background:var(--room);color:var(--ink);font:16px/1.55 var(--body)}
+main{max-width:1240px;margin:0 auto;padding:clamp(24px,5vw,56px) clamp(16px,4vw,40px) 80px}
+h1,h2,h3,h4{font-family:var(--head);font-weight:600;font-stretch:87.5%;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,56px)}
+h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:12px}
+h3{font-size:21px}
+h4{font-size:16px;font-weight:500}
+p{margin:0 0 12px;max-width:72ch}
+a{color:inherit;text-decoration-color:var(--dim);text-underline-offset:3px}
+a:hover{text-decoration-color:currentColor}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.dim,small,figcaption{color:var(--dim)}
+nav{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:20px}
+section{padding-top:64px}
+section>h3{margin:44px 0 10px}
+img,canvas{display:block;max-width:100%}
+img{height:auto}
+figure{margin:0}
+figcaption{font-size:14px;padding-top:6px}
+.key{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:8px}
+.old .key,.key.old{background:var(--old)}.new .key,.key.new{background:var(--new)}
+button{font:inherit;color:var(--ink);background:none;border:1px solid var(--dim);border-radius:4px;padding:7px 16px;min-height:40px;cursor:pointer}
+button:hover{background:var(--well)}
+
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,2vw,24px);margin-top:20px}
+.pair .big{width:100%;aspect-ratio:4/3;object-fit:cover;background:#000}
+.side{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto 1fr;gap:6px 18px;align-items:start;margin-top:12px}
+.side .real{grid-row:span 3;background:#000}
+.side h3{display:flex;align-items:center}
+.side .share{font:600 30px/1.1 var(--head);font-stretch:87.5%}
+.note{font-size:14px;color:var(--dim);margin-top:12px}
+
+.walk-strip{border:0;padding:0;margin:26px 0 0;min-width:0}
+.walk-strip legend{padding:0;margin-bottom:8px}
+.stops{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.stops label{display:block;cursor:pointer;padding:5px;border-radius:3px;background:var(--well)}
+.stops input{position:absolute;opacity:0;pointer-events:none}
+.stops img{width:100%;aspect-ratio:4/3;object-fit:cover;margin-top:4px}
+.stops .m{display:block;text-align:center;font-family:var(--head)}
+.stops label:hover{background:#454647}
+.stops label:has(:checked){background:var(--ink);color:#1b1b1b}
+.stops label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:3px}
+
+.chart{margin-top:36px;position:relative}
+.chart h3{margin-bottom:2px}
+.legend{display:flex;gap:22px;flex-wrap:wrap;margin:6px 0 4px;font-size:14px}
+svg{display:block;width:100%;overflow:visible}
+svg text{fill:var(--dim);font:13px var(--body)}
+svg text.v{fill:var(--ink)}
+.grid{stroke:var(--line);stroke-width:1}
+.tip{position:absolute;pointer-events:none;background:#1f2021;border:1px solid var(--line);border-radius:4px;padding:8px 12px;font-size:14px;line-height:1.5;white-space:nowrap}
+.tip strong{font-variant-numeric:tabular-nums}
+.tip span{color:var(--dim)}
+
+.scroll{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px 18px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{color:var(--dim);font-weight:400;font-size:14px;vertical-align:bottom}
+tbody th{font-weight:600}
+td small{display:block}
+.num td,.num thead th:not(:first-child){text-align:right;white-space:nowrap}
+.chip{display:inline-block;width:26px;height:13px;border-radius:2px;margin-right:8px;vertical-align:-1px}
+details{margin-top:14px}
+summary{cursor:pointer;color:var(--dim)}
+summary:hover{color:var(--ink)}
+
+.player{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:28px;align-items:center;margin-top:16px}
+.player canvas{width:100%;background:#000}
+.player output{display:block;font:600 34px/1.1 var(--head);font-stretch:87.5%}
+input[type=range]{width:100%;accent-color:var(--ink);height:32px}
+
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.duo img{width:100%}
+.starts{display:grid;gap:26px;margin-top:20px}
+
+.films{list-style:none;padding:0;margin:20px 0 0}
+.films li{display:grid;grid-template-columns:200px 250px minmax(0,1fr);gap:24px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.films p{margin:4px 0 0;font-size:15px}
+.film{width:200px;height:150px;background:#000}
+.tape{width:100%;height:56px}
+
+.choice{display:flex;flex-wrap:wrap;gap:8px;border:0;padding:0;margin:16px 0}
+.choice label{border:1px solid var(--dim);border-radius:4px;padding:6px 14px;cursor:pointer}
+.choice input{position:absolute;opacity:0;pointer-events:none}
+.choice label:has(:checked){background:var(--ink);color:#1b1b1b;border-color:var(--ink)}
+.choice label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:3px}
+.kind{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:16px}
+.kind h4{grid-column:1/-1}
+.kind img{width:100%}
+
+.ores{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:18px;margin-top:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#000}
+.two img{width:100%;aspect-ratio:1}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px;margin-top:16px}
+.three img{width:100%}
+.wall{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:32px;align-items:start;margin-top:16px}
+.wall img{width:100%}
+code{font:13px/1.5 Consolas,monospace;overflow-wrap:anywhere;color:var(--dim)}
+ul.links{padding-left:20px}
+@media(max-width:900px){
+ .stops{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .player,.wall{grid-template-columns:1fr}
+ .films li{grid-template-columns:140px minmax(0,1fr)}
+ .film{width:140px;height:105px}
+ .tape{grid-column:1/-1}
+}
+@media(max-width:560px){
+ .side{grid-template-columns:1fr}
+ .side .real{grid-row:auto;order:3}
+ .kind{grid-template-columns:1fr 1fr}
+ .three{grid-template-columns:1fr 1fr}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Ore Monitor 0.4.0-dev.4</h1>
+<p style="margin-top:14px">dev.3 yra versija, kurią bandei žaidime. dev.4 yra naujoji. Čia rodomi „Unity“ GPU kadrai iš laboratorijos, sukurti tais pačiais failais, kurie yra galutiniame ZIP. Žaidime dev.4 dar nebandyta.</p>
+<nav aria-label="Skyriai"><a href="#ekranas">Ekranas</a><a href="#paleidimas">Paleidimas</a><a href="#led">LED juostos</a><a href="#garsas">Garsas</a><a href="#nepakeista">Nepakeista</a><a href="#failai">Failai</a></nav>
+</header>
+
+<section id="ekranas">
+<h2>Rodmenys blunka nuo 10 m ir išsijungia ties 35 m</h2>
+<div class="pair" aria-live="polite">
+ <figure class="old"><img class="big" data-near="dev3" alt=""><div class="side"><img class="real" data-real="dev3" alt=""><h3><span class="key"></span>dev.3</h3><div class="share" data-share="dev3"></div><div class="dim" data-part="dev3"></div></div></figure>
+ <figure class="new"><img class="big" data-near="dev4" alt=""><div class="side"><img class="real" data-real="dev4" alt=""><h3><span class="key"></span>dev.4</h3><div class="share" data-share="dev4"></div><div class="dim" data-part="dev4"></div></div></figure>
+</div>
+<fieldset class="walk-strip"><legend>Atstumas iki monitoriaus</legend><div class="stops"><label><input type="radio" name="d" value="050"><span class="m">5 m</span><img src="../assets/renders/unity/v0.4.0-dev.4/near_050_dev3.webp" alt="dev.3, 5 m" loading="lazy"><img src="../assets/renders/unity/v0.4.0-dev.4/near_050_dev4.webp" alt="dev.4, 5 m" loading="lazy"></label><label><input type="radio" name="d" value="100"><span class="m">10 m</span><img src="../assets/renders/unity/v0.4.0-dev.4/near_100_dev3.webp" alt="dev.3, 10 m" loading="lazy"><img src="../assets/renders/unity/v0.4.0-dev.4/near_100_dev4.webp" alt="dev.4, 10 m" loading="lazy"></label><label><input type="radio" name="d" value="150"><span class="m">15 m</span><img src="../assets/renders/unity/v0.4.0-dev.4/near_150_dev3.webp" alt="dev.3, 15 m" loading="lazy"><img src="../assets/renders/unity/v0.4.0-dev.4/near_150_dev4.webp" alt="dev.4, 15 m" loading="lazy"></label><label><input type="radio" name="d" value="200"><span class="m">20 m</span><img src="../assets/renders/unity/v0.4.0-dev.4/near_200_dev3.webp" alt="dev.3, 20 m" loading="lazy"><img src="../assets/renders/unity/v0.4.0-dev.4/near_200_dev4.webp" alt="dev.4, 20 m" loading="lazy"></label><label><input type="radio" name="d" value="250" checked><span class="m">25 m</span><img src="../assets/renders/unity/v0.4.0-dev.4/near_250_dev3.webp" alt="dev.3, 25 m" loading="lazy"><img src="../assets/renders/unity/v0.4.0-dev.4/near_250_dev4.webp" alt="dev.4, 25 m" loading="lazy"></label><label><input type="radio" name="d" value="300"><span class="m">30 m</span><img src="../assets/renders/unity/v0.4.0-dev.4/near_300_dev3.webp" alt="dev.3, 30 m" loading="lazy"><img src="../assets/renders/unity/v0.4.0-dev.4/near_300_dev4.webp" alt="dev.4, 30 m" loading="lazy"></label><label><input type="radio" name="d" value="340"><span class="m">34 m</span><img src="../assets/renders/unity/v0.4.0-dev.4/near_340_dev3.webp" alt="dev.3, 34 m" loading="lazy"><img src="../assets/renders/unity/v0.4.0-dev.4/near_340_dev4.webp" alt="dev.4, 34 m" loading="lazy"></label><label><input type="radio" name="d" value="350"><span class="m">35 m</span><img src="../assets/renders/unity/v0.4.0-dev.4/near_350_dev3.webp" alt="dev.3, 35 m" loading="lazy"><img src="../assets/renders/unity/v0.4.0-dev.4/near_350_dev4.webp" alt="dev.4, 35 m" loading="lazy"></label><label><input type="radio" name="d" value="400"><span class="m">40 m</span><img src="../assets/renders/unity/v0.4.0-dev.4/near_400_dev3.webp" alt="dev.3, 40 m" loading="lazy"><img src="../assets/renders/unity/v0.4.0-dev.4/near_400_dev4.webp" alt="dev.4, 40 m" loading="lazy"></label><label><input type="radio" name="d" value="450"><span class="m">45 m</span><img src="../assets/renders/unity/v0.4.0-dev.4/near_450_dev3.webp" alt="dev.3, 45 m" loading="lazy"><img src="../assets/renders/unity/v0.4.0-dev.4/near_450_dev4.webp" alt="dev.4, 45 m" loading="lazy"></label></div></fieldset>
+<p class="note">Didieji vaizdai priartinti taip, kad nuo 10 m prietaisas visada užimtų tą pačią kadro dalį. Iš 5 m telpa tik ekrano vidurys. Mažieji vaizdai yra tokio dydžio, kokį matai 4K ekrane be priartinimo. Tavo spalvų nuostatos ir vaizdo mastelis.</p>
+
+<div class="chart" id="light"><h3>Kiek ekrano šviesos mato žaidėjas</h3>
+<p class="dim">Išmatuota didžiuosiuose kadruose viršuje, su tavo spalvų nuostatomis. 100 % yra skaistis iš 5–10 m.</p>
+<div class="legend"><span><i class="key old"></i>dev.3</span><span><i class="key new"></i>dev.4</span></div>
+<svg role="img" aria-label="Ekrano šviesa pagal atstumą, dev.3 ir dev.4. Tie patys skaičiai yra lentelėje."></svg><div class="tip" hidden></div></div>
+<details><summary>Visi matavimai lentelėje</summary><div class="scroll"><table class="num"><thead><tr><th rowspan="2">Atstumas</th><th colspan="2">Tavo nuostatos</th><th colspan="2">Tavo nuostatos, priartinta</th><th colspan="2">Žaidimo nuostatos, 4K</th><th colspan="2">Žaidimo nuostatos, priartinta</th></tr><tr><th>dev.3</th><th>dev.4</th><th>dev.3</th><th>dev.4</th><th>dev.3</th><th>dev.4</th><th>dev.3</th><th>dev.4</th></tr></thead><tbody><tr><th scope="row">5 m</th><td>101 %</td><td>100 %</td><td>100 %</td><td>101 %</td><td>100 %</td><td>101 %</td><td>99 %</td><td>99 %</td></tr><tr><th scope="row">10 m</th><td>101 %</td><td>100 %</td><td>100 %</td><td>101 %</td><td>100 %</td><td>101 %</td><td>100 %</td><td>100 %</td></tr><tr><th scope="row">12,5 m</th><td>97 %</td><td>91 %</td><td>99 %</td><td>97 %</td><td>97 %</td><td>91 %</td><td>99 %</td><td>94 %</td></tr><tr><th scope="row">15 m</th><td>93 %</td><td>84 %</td><td>97 %</td><td>88 %</td><td>94 %</td><td>80 %</td><td>96 %</td><td>81 %</td></tr><tr><th scope="row">17,5 m</th><td>89 %</td><td>74 %</td><td>93 %</td><td>77 %</td><td>88 %</td><td>66 %</td><td>92 %</td><td>67 %</td></tr><tr><th scope="row">20 m</th><td>83 %</td><td>61 %</td><td>88 %</td><td>62 %</td><td>82 %</td><td>51 %</td><td>85 %</td><td>51 %</td></tr><tr><th scope="row">22,5 m</th><td>74 %</td><td>50 %</td><td>79 %</td><td>51 %</td><td>70 %</td><td>39 %</td><td>75 %</td><td>39 %</td></tr><tr><th scope="row">25 m</th><td>62 %</td><td>40 %</td><td>68 %</td><td>40 %</td><td>58 %</td><td>29 %</td><td>61 %</td><td>29 %</td></tr><tr><th scope="row">27,5 m</th><td>50 %</td><td>29 %</td><td>54 %</td><td>29 %</td><td>45 %</td><td>19 %</td><td>46 %</td><td>19 %</td></tr><tr><th scope="row">30 m</th><td>37 %</td><td>18 %</td><td>40 %</td><td>18 %</td><td>29 %</td><td>10 %</td><td>31 %</td><td>11 %</td></tr><tr><th scope="row">32,5 m</th><td>25 %</td><td>8 %</td><td>27 %</td><td>8 %</td><td>17 %</td><td>1 %</td><td>19 %</td><td>2 %</td></tr><tr><th scope="row">34 m</th><td>18 %</td><td>1 %</td><td>19 %</td><td>3 %</td><td>11 %</td><td>0 %</td><td>12 %</td><td>0 %</td></tr><tr><th scope="row">34,9 m</th><td>14 %</td><td>0 %</td><td>15 %</td><td>0 %</td><td>8 %</td><td>0 %</td><td>8 %</td><td>0 %</td></tr><tr><th scope="row">35 m</th><td>14 %</td><td>2 %</td><td>14 %</td><td>0 %</td><td>8 %</td><td>0 %</td><td>8 %</td><td>0 %</td></tr><tr><th scope="row">40 m</th><td>0 %</td><td>0 %</td><td>1 %</td><td>1 %</td><td>0 %</td><td>0 %</td><td>1 %</td><td>0 %</td></tr><tr><th scope="row">45 m</th><td>0 %</td><td>3 %</td><td>0 %</td><td>1 %</td><td>2 %</td><td>0 %</td><td>0 %</td><td>0 %</td></tr></tbody></table></div><p class="note">Iki 3 % nuo 35 m yra matavimo triukšmas. dev.4 tuose kadruose nėra nė vieno taško, šviesesnio už visai išjungtą ekraną.</p></details>
+
+<h3>Kodėl laboratorija anksčiau rodė PASS</h3>
+<p>Ankstesnis bandymas matavo tiesinę šviesą pro teleobjektyvą, be žaidimo spalvų kreivės. Ta kreivė suspaudžia šviesius rodmenis, todėl iš 20 m akis vis dar matė daugiau nei 80 % šviesos, nors bandymas jau skelbė aiškų blukimą. Dabar matuojamas galutinis vaizdas, koks pasiekia akį. Su šiuo matavimu ir pats dev.3 gauna FAIL.</p>
+
+<h3>Kelias nuo 6 m iki 46 m ir atgal</h3>
+<div class="player"><canvas id="walk" width="400" height="300" role="img" aria-label="Kadrai einant nuo monitoriaus ir atgal"></canvas><div><output id="walk-at"></output><p class="dim" id="walk-part"></p><input id="walk-pos" type="range" min="0" max="59" value="0" aria-label="Vieta kelyje"><button type="button" id="walk-play">Leisti</button> <a href="../assets/renders/unity/v0.4.0-dev.4/walk.webp" style="margin-left:16px">Atskira animacija</a></div></div>
+</section>
+
+<section id="paleidimas">
+<h2>Žalia atsiranda tik kartu su visais skaičiais</h2>
+<div class="starts">
+<figure><div class="duo"><img src="../assets/renders/unity/v0.4.0-dev.4/start_active_before.webp" width="1040" height="780" alt="Paskutinis SCANNING kadras, juostos tamsios, vietoje skaičių brūkšneliai"><img src="../assets/renders/unity/v0.4.0-dev.4/start_active_after.webp" width="1040" height="780" alt="Kitas kadras, žalios juostos, ACTIVE ir visi skaičiai"></div><figcaption>Kasėjas dirba. Du gretimi kadrai po 31,5 s nuo pastatymo.</figcaption></figure>
+<figure><div class="duo"><img src="../assets/renders/unity/v0.4.0-dev.4/start_paused_before.webp" width="1040" height="780" alt="Paskutinis SCANNING kadras" loading="lazy"><img src="../assets/renders/unity/v0.4.0-dev.4/start_paused_after.webp" width="1040" height="780" alt="Kitas kadras, geltonos juostos, PAUSED, nulis ir begalybė" loading="lazy"></div><figcaption>Kasėjas stovi. Du gretimi kadrai po 10,0 s nuo pastatymo.</figcaption></figure>
+</div>
+<div class="scroll"><table><thead><tr><th>Kada baigiasi SCANNING</th><th>dev.3</th><th>dev.4</th></tr></thead><tbody><tr><th scope="row">Kasėjas dirba</th><td>žalia ACTIVE po 10,0 s, be greičio ir ETA</td><td>žalia ACTIVE po 31,3 s</td></tr><tr><th scope="row">Kasėjas dirba, bet 25 s to nepavyksta patvirtinti</th><td>žalia ACTIVE po 25,2 s, be greičio ir ETA</td><td>žalia ACTIVE po 55,5 s</td></tr><tr><th scope="row">Kasėjas stovi</th><td>geltona PAUSED po 10,0 s</td><td>geltona PAUSED po 10,0 s</td></tr><tr><th scope="row">Kasėjas sustoja 14-ą sekundę</th><td>žalia ACTIVE po 10,0 s, be greičio ir ETA</td><td>geltona PAUSED po 14,1 s</td></tr><tr><th scope="row">Likę mažiau nei 5 %, kasėjas dirba</th><td>raudona LOW RESOURCE po 10,0 s, be greičio ir ETA</td><td>raudona LOW RESOURCE po 31,3 s</td></tr><tr><th scope="row">Likę mažiau nei 5 %, kasėjas stovi</th><td>raudona LOW RESOURCE po 10,0 s</td><td>raudona LOW RESOURCE po 10,0 s</td></tr><tr><th scope="row">Telkinys tuščias</th><td>DEPLETED po 10,0 s</td><td>DEPLETED po 10,0 s</td></tr><tr><th scope="row">Pasaulis įkeltas iš įrašo, kasėjas dirba</th><td>žalia ACTIVE iš karto, be greičio ir ETA</td><td>žalia ACTIVE po 31,3 s</td></tr><tr><th scope="row">Kasėjo būsenos sužinoti nepavyksta</th><td>lieka SCANNING</td><td>lieka SCANNING</td></tr></tbody></table></div>
+<p class="note">Lentelės laikai išmatuoti simuliacijoje su tikruoju moduliu, kadrai nufotografuoti GPU laboratorijoje. Abi versijos patikrintos tuo pačiu bandymu.</p>
+</section>
+
+<section id="led">
+<h2>Penkios animacijos, visos juostos kartu</h2>
+<p>Šalia kiekvienos animacijos nubrėžta kadruose išmatuota juostų spalva. Balta linija rodo dabartinį momentą, brūkšneliai – sekundes. Fotografuota 60 kadrų per sekundę, todėl laikas žinomas vieno kadro (17 ms) tikslumu. Visų keturių juostų šviesa tame pačiame kadre skiriasi ne daugiau kaip 4,2 %.</p>
+<p>Bandymo viduryje žaidėjas nukeliamas toliau nei 35 m, todėl ekranas trumpam užgęsta. Juostų ciklas dėl to nepasikeičia.</p>
+<button type="button" id="films-play">Sustabdyti</button>
+<ul class="films"><li><canvas class="film" data-film="Scanning" width="320" height="240" role="img" aria-label="SCANNING: balta 1000 ms, tamsu 1000 ms"></canvas><div><h3>SCANNING</h3><p>balta 1000 ms, tamsu 1000 ms</p><p class="dim">išmatuota 1000–1017 ms</p><p><a href="../assets/renders/unity/v0.4.0-dev.4/led_scanning.webp">Atskira animacija</a></p></div><canvas class="tape" data-film="Scanning" height="56" aria-hidden="true"></canvas></li><li><canvas class="film" data-film="Active" width="320" height="240" role="img" aria-label="ACTIVE: žalia, tolygiai 100–40–100 % per 3000 ms"></canvas><div><h3>ACTIVE</h3><p>žalia, tolygiai 100–40–100 % per 3000 ms</p><p class="dim">išmatuota 42–100 %, ciklas 3,00 s</p><p><a href="../assets/renders/unity/v0.4.0-dev.4/led_active.webp">Atskira animacija</a></p></div><canvas class="tape" data-film="Active" height="56" aria-hidden="true"></canvas></li><li><canvas class="film" data-film="Paused" width="320" height="240" role="img" aria-label="PAUSED: geltona, tolygiai 100–40–100 % per 5000 ms"></canvas><div><h3>PAUSED</h3><p>geltona, tolygiai 100–40–100 % per 5000 ms</p><p class="dim">išmatuota 40–100 %, ciklas 5,00 s</p><p><a href="../assets/renders/unity/v0.4.0-dev.4/led_paused.webp">Atskira animacija</a></p></div><canvas class="tape" data-film="Paused" height="56" aria-hidden="true"></canvas></li><li><canvas class="film" data-film="LowResource" width="320" height="240" role="img" aria-label="LOW RESOURCE: raudona 600 ms, tamsu 600 ms"></canvas><div><h3>LOW RESOURCE</h3><p>raudona 600 ms, tamsu 600 ms</p><p class="dim">išmatuota 600 ms</p><p><a href="../assets/renders/unity/v0.4.0-dev.4/led_lowresource.webp">Atskira animacija</a></p></div><canvas class="tape" data-film="LowResource" height="56" aria-hidden="true"></canvas></li><li><canvas class="film" data-film="Depleted" width="320" height="240" role="img" aria-label="DEPLETED: balta 250 ms, raudona 250 ms, be tamsos"></canvas><div><h3>DEPLETED</h3><p>balta 250 ms, raudona 250 ms, be tamsos</p><p class="dim">išmatuota 250 ms</p><p><a href="../assets/renders/unity/v0.4.0-dev.4/led_depleted.webp">Atskira animacija</a></p></div><canvas class="tape" data-film="Depleted" height="56" aria-hidden="true"></canvas></li></ul>
+
+<h3>5× emisija: lygi ar stipriausia ašyje</h3>
+<p>Lygi 5× emisija per visą juostą žaidimo spalvų kreivėje išblunka: žalia ir geltona tampa beveik baltos, raudona – rausva. Todėl dev.4 pasiekia 5× juostos ašyje, o krašte lieka dev.3 stiprumas. Vidutiniškai juosta šviečia apie 2,4 karto stipriau. Kuris variantas liks, sprendi tu.</p>
+<fieldset class="choice" aria-label="Aplinka"><label><input type="radio" name="g" value="dark" checked>Tamsoje</label><label><input type="radio" name="g" value="bright">Šviesoje</label><label><input type="radio" name="g" value="ownbright">Šviesoje, tavo nuostatos</label></fieldset>
+<div class="kind"><h4>dev.3</h4><img data-glow="green_dev3" src="../assets/renders/unity/v0.4.0-dev.4/glow_dark_green_dev3.webp" width="560" height="420" alt="Žalia, dev.3" loading="lazy"><img data-glow="yellow_dev3" src="../assets/renders/unity/v0.4.0-dev.4/glow_dark_yellow_dev3.webp" width="560" height="420" alt="Geltona, dev.3" loading="lazy"><img data-glow="red_dev3" src="../assets/renders/unity/v0.4.0-dev.4/glow_dark_red_dev3.webp" width="560" height="420" alt="Raudona, dev.3" loading="lazy"><img data-glow="white_dev3" src="../assets/renders/unity/v0.4.0-dev.4/glow_dark_white_dev3.webp" width="560" height="420" alt="Balta, dev.3" loading="lazy"></div><div class="kind"><h4>5× per visą juostą</h4><img data-glow="green_flat5" src="../assets/renders/unity/v0.4.0-dev.4/glow_dark_green_flat5.webp" width="560" height="420" alt="Žalia, 5× per visą juostą" loading="lazy"><img data-glow="yellow_flat5" src="../assets/renders/unity/v0.4.0-dev.4/glow_dark_yellow_flat5.webp" width="560" height="420" alt="Geltona, 5× per visą juostą" loading="lazy"><img data-glow="red_flat5" src="../assets/renders/unity/v0.4.0-dev.4/glow_dark_red_flat5.webp" width="560" height="420" alt="Raudona, 5× per visą juostą" loading="lazy"><img data-glow="white_flat5" src="../assets/renders/unity/v0.4.0-dev.4/glow_dark_white_flat5.webp" width="560" height="420" alt="Balta, 5× per visą juostą" loading="lazy"></div><div class="kind"><h4>dev.4: 5× juostos ašyje</h4><img data-glow="green_dev4" src="../assets/renders/unity/v0.4.0-dev.4/glow_dark_green_dev4.webp" width="560" height="420" alt="Žalia, dev.4: 5× juostos ašyje" loading="lazy"><img data-glow="yellow_dev4" src="../assets/renders/unity/v0.4.0-dev.4/glow_dark_yellow_dev4.webp" width="560" height="420" alt="Geltona, dev.4: 5× juostos ašyje" loading="lazy"><img data-glow="red_dev4" src="../assets/renders/unity/v0.4.0-dev.4/glow_dark_red_dev4.webp" width="560" height="420" alt="Raudona, dev.4: 5× juostos ašyje" loading="lazy"><img data-glow="white_dev4" src="../assets/renders/unity/v0.4.0-dev.4/glow_dark_white_dev4.webp" width="560" height="420" alt="Balta, dev.4: 5× juostos ašyje" loading="lazy"></div>
+<div class="scroll"><table><thead><tr><th>Spalva</th><th>dev.3 emisija</th><th>Atskaitos emisija</th><th>dev.4 emisija ašyje</th><th>dev.3 vaizde</th><th>5× per visą juostą</th><th>dev.4 vaizde</th></tr></thead><tbody><tr><th scope="row">Žalia</th><td>0,052; 1,280; 0,009</td><td>0,052; 1,280; 0,009</td><td>0,262; 6,400; 0,045</td><td><i class="chip" style="background:rgb(130,217,72)"></i>130, 217, 72<small>sotis 0,67</small></td><td><i class="chip" style="background:rgb(230,250,195)"></i>230, 250, 195<small>sotis 0,22</small></td><td><i class="chip" style="background:rgb(199,239,152)"></i>199, 239, 152<small>sotis 0,37</small></td></tr><tr><th scope="row">Geltona</th><td>1,454; 0,798; 0,004</td><td>1,454; 0,798; 0,004</td><td>7,269; 3,992; 0,022</td><td><i class="chip" style="background:rgb(227,195,60)"></i>227, 195, 60<small>sotis 0,73</small></td><td><i class="chip" style="background:rgb(253,245,185)"></i>253, 245, 185<small>sotis 0,27</small></td><td><i class="chip" style="background:rgb(245,228,139)"></i>245, 228, 139<small>sotis 0,43</small></td></tr><tr><th scope="row">Raudona</th><td>1,375; 0,018; 0,016</td><td>1,375; 0,000; 0,069</td><td>6,875; 0,000; 0,345</td><td><i class="chip" style="background:rgb(229,38,27)"></i>229, 38, 27<small>sotis 0,88</small></td><td><i class="chip" style="background:rgb(255,163,158)"></i>255, 163, 158<small>sotis 0,38</small></td><td><i class="chip" style="background:rgb(251,113,116)"></i>251, 113, 116<small>sotis 0,55</small></td></tr><tr><th scope="row">Balta</th><td>1,552; 1,694; 1,929</td><td>1,552; 1,694; 1,929</td><td>7,758; 8,469; 9,647</td><td><i class="chip" style="background:rgb(225,227,228)"></i>225, 227, 228<small>sotis 0,01</small></td><td><i class="chip" style="background:rgb(251,251,252)"></i>251, 251, 252<small>sotis 0,00</small></td><td><i class="chip" style="background:rgb(242,243,243)"></i>242, 243, 243<small>sotis 0,01</small></td></tr></tbody></table></div>
+<p class="note">Emisija tiesinė (R; G; B), nuskaityta iš veikiančios medžiagos. Spalvos vaizde yra visos juostos vidurkis tamsoje iš 3 m. Raudonai atskaita patikslinta, nes dev.3 raudona, sustiprinta penkis kartus, virstų oranžine: <i class="chip" style="background:rgb(255,172,111)"></i>255, 172, 111.</p>
+</section>
+
+<section id="garsas">
+<h2>Kiekviena būsena groja savo failą 100 % garsumu</h2>
+<div class="scroll"><table><thead><tr><th>Būsena</th><th>Atpažintas failas</th><th>Sutapimas</th><th>Panašiausias kitas failas</th><th>Garsumas</th><th>Girdima iki</th><th>Kartojama</th></tr></thead><tbody><tr><th scope="row">SCANNING</th><td>ZS_Active.wav</td><td>0,9966</td><td>0,02</td><td>100 %</td><td>5 m</td><td>nuolat</td></tr><tr><th scope="row">ACTIVE</th><td>ZS_Active.wav</td><td>1,0000</td><td>0,02</td><td>100 %</td><td>5 m</td><td>nuolat</td></tr><tr><th scope="row">PAUSED</th><td>GS_Paused.wav</td><td>1,0000</td><td>0,18</td><td>100 %</td><td>20 m</td><td>kas 30 s</td></tr><tr><th scope="row">LOW RESOURCE</th><td>RS_LowResource.wav</td><td>1,0000</td><td>0,34</td><td>100 %</td><td>20 m</td><td>kas 15 s</td></tr><tr><th scope="row">DEPLETED</th><td>BS_Depleted.wav</td><td>1,0000</td><td>0,45</td><td>100 %</td><td>20 m</td><td>kas 5 s</td></tr></tbody></table></div>
+<p class="note">Įrašytas „Unity“ garso išėjimas palygintas su keturiais tavo WAV failais. 1 reiškia tą patį garsą.</p>
+<div class="chart" id="loud"><h3>Kaip garsiai girdima iš 3 m</h3>
+<p class="dim">Lygis vienoje ausyje, dB(A) nuo didžiausio galimo. Dešiniau reiškia garsiau.</p>
+<div class="legend"><span><i class="key old"></i>dev.3</span><span><i class="key new"></i>dev.4</span></div>
+<svg role="img" aria-label="Keturių garsų lygis iš 3 m, dev.3 ir dev.4"></svg></div>
+<p style="margin-top:16px">Versijoje dev.3 DEPLETED iš 3 m buvo maždaug 20 dB garsesnis už ACTIVE. Todėl galėjo atrodyti, kad girdimas tik BS_Depleted.wav. Tikro žaidimo garso maišytuvo laboratorijoje nėra, tai lieka tavo bandymui.</p>
+</section>
+
+<section id="nepakeista">
+<h2>Kas liko kaip buvę</h2>
+<h3>Vienuolika rūdų piktogramų</h3>
+<p>Kairėje tavo originalas, dešinėje tas pats monitoriaus ekrane.</p>
+<div class="ores"><figure><div class="two"><img src="../assets/icons/ores/enhanced/Copper.webp" alt="Copper, originalas" loading="lazy"><img src="../assets/renders/unity/v0.4.0-dev.4/ore_copper.webp" alt="Copper monitoriaus ekrane" loading="lazy"></div><figcaption>Copper Ore</figcaption></figure><figure><div class="two"><img src="../assets/icons/ores/enhanced/Iron.webp" alt="Iron, originalas" loading="lazy"><img src="../assets/renders/unity/v0.4.0-dev.4/ore_iron.webp" alt="Iron monitoriaus ekrane" loading="lazy"></div><figcaption>Iron Ore</figcaption></figure><figure><div class="two"><img src="../assets/icons/ores/enhanced/Gold.webp" alt="Gold, originalas" loading="lazy"><img src="../assets/renders/unity/v0.4.0-dev.4/ore_gold.webp" alt="Gold monitoriaus ekrane" loading="lazy"></div><figcaption>Gold Ore</figcaption></figure><figure><div class="two"><img src="../assets/icons/ores/enhanced/Coal.webp" alt="Coal, originalas" loading="lazy"><img src="../assets/renders/unity/v0.4.0-dev.4/ore_coal.webp" alt="Coal monitoriaus ekrane" loading="lazy"></div><figcaption>Coal</figcaption></figure><figure><div class="two"><img src="../assets/icons/ores/enhanced/Tin.webp" alt="Tin, originalas" loading="lazy"><img src="../assets/renders/unity/v0.4.0-dev.4/ore_tin.webp" alt="Tin monitoriaus ekrane" loading="lazy"></div><figcaption>Tin Ore</figcaption></figure><figure><div class="two"><img src="../assets/icons/ores/enhanced/Lithium.webp" alt="Lithium, originalas" loading="lazy"><img src="../assets/renders/unity/v0.4.0-dev.4/ore_lithium.webp" alt="Lithium monitoriaus ekrane" loading="lazy"></div><figcaption>Lithium Ore</figcaption></figure><figure><div class="two"><img src="../assets/icons/ores/enhanced/Chromium.webp" alt="Chromium, originalas" loading="lazy"><img src="../assets/renders/unity/v0.4.0-dev.4/ore_chromium.webp" alt="Chromium monitoriaus ekrane" loading="lazy"></div><figcaption>Chromium Ore</figcaption></figure><figure><div class="two"><img src="../assets/icons/ores/enhanced/Molybdenum.webp" alt="Molybdenum, originalas" loading="lazy"><img src="../assets/renders/unity/v0.4.0-dev.4/ore_molybdenum.webp" alt="Molybdenum monitoriaus ekrane" loading="lazy"></div><figcaption>Molybdenum Ore</figcaption></figure><figure><div class="two"><img src="../assets/icons/ores/enhanced/Nickel.webp" alt="Nickel, originalas" loading="lazy"><img src="../assets/renders/unity/v0.4.0-dev.4/ore_nickel.webp" alt="Nickel monitoriaus ekrane" loading="lazy"></div><figcaption>Nickel Ore</figcaption></figure><figure><div class="two"><img src="../assets/icons/ores/enhanced/Titanium.webp" alt="Titanium, originalas" loading="lazy"><img src="../assets/renders/unity/v0.4.0-dev.4/ore_titanium.webp" alt="Titanium monitoriaus ekrane" loading="lazy"></div><figcaption>Titanium Ore</figcaption></figure><figure><div class="two"><img src="../assets/icons/ores/enhanced/Diamond.webp" alt="Diamond, originalas" loading="lazy"><img src="../assets/renders/unity/v0.4.0-dev.4/ore_diamond.webp" alt="Diamond monitoriaus ekrane" loading="lazy"></div><figcaption>Crystal Deposit</figcaption></figure></div>
+<h3>Skaičių kaita per 150 ms</h3>
+<p>Seni skaičiai pritemsta, nauji pašviesėja. Tarpinių reikšmių nėra.</p>
+<div class="three"><figure><img src="../assets/renders/unity/v0.4.0-dev.4/step_0.webp" width="860" height="475" alt="0 ms" loading="lazy"><figcaption>0 ms</figcaption></figure><figure><img src="../assets/renders/unity/v0.4.0-dev.4/step_40.webp" width="860" height="475" alt="40 ms" loading="lazy"><figcaption>40 ms</figcaption></figure><figure><img src="../assets/renders/unity/v0.4.0-dev.4/step_70.webp" width="860" height="475" alt="70 ms" loading="lazy"><figcaption>70 ms</figcaption></figure><figure><img src="../assets/renders/unity/v0.4.0-dev.4/step_80.webp" width="860" height="475" alt="80 ms" loading="lazy"><figcaption>80 ms</figcaption></figure><figure><img src="../assets/renders/unity/v0.4.0-dev.4/step_110.webp" width="860" height="475" alt="110 ms" loading="lazy"><figcaption>110 ms</figcaption></figure><figure><img src="../assets/renders/unity/v0.4.0-dev.4/step_150.webp" width="860" height="475" alt="150 ms" loading="lazy"><figcaption>150 ms</figcaption></figure></div>
+<h3>Šešios rūdos pusės</h3>
+<div class="three"><figure><img src="../assets/renders/unity/v0.4.0-dev.4/face_front.webp" width="1400" height="1050" alt="Priekis pusė" loading="lazy"><figcaption>Priekis</figcaption></figure><figure><img src="../assets/renders/unity/v0.4.0-dev.4/face_back.webp" width="1400" height="1050" alt="Galas pusė" loading="lazy"><figcaption>Galas</figcaption></figure><figure><img src="../assets/renders/unity/v0.4.0-dev.4/face_left.webp" width="1400" height="1050" alt="Kairė pusė" loading="lazy"><figcaption>Kairė</figcaption></figure><figure><img src="../assets/renders/unity/v0.4.0-dev.4/face_right.webp" width="1400" height="1050" alt="Dešinė pusė" loading="lazy"><figcaption>Dešinė</figcaption></figure><figure><img src="../assets/renders/unity/v0.4.0-dev.4/face_top.webp" width="1400" height="1050" alt="Viršus pusė" loading="lazy"><figcaption>Viršus</figcaption></figure><figure><img src="../assets/renders/unity/v0.4.0-dev.4/face_bottom.webp" width="1400" height="1050" alt="Apačia pusė" loading="lazy"><figcaption>Apačia</figcaption></figure></div>
+<h3>Šimtas monitorių viename vaizde</h3>
+<div class="wall"><img src="../assets/renders/unity/v0.4.0-dev.4/wall.webp" width="1880" height="1880" alt="Šimtas monitorių ant sienos" loading="lazy"><div class="scroll" style="margin:0"><table class="num"><thead><tr><th>Monitorių</th><th>4K kadras pailgėja</th><th>LED animacija prideda</th><th>modulio darbas kadre</th><th>miegant</th></tr></thead><tbody><tr><th scope="row">1</th><td>0,13 ms</td><td>0,24 ms</td><td>0,006 ms</td><td>0,001 ms</td></tr><tr><th scope="row">10</th><td>0,23 ms</td><td>−0,09 ms</td><td>0,018 ms</td><td>0,003 ms</td></tr><tr><th scope="row">50</th><td>0,40 ms</td><td>0,15 ms</td><td>0,086 ms</td><td>0,009 ms</td></tr><tr><th scope="row">100</th><td>0,57 ms</td><td>0,03 ms</td><td>0,177 ms</td><td>0,017 ms</td></tr></tbody></table><p class="note">RTX 4090, i9-10900K, „GPU Resident Drawer“ įjungtas. Kadro laiko matavimo paklaida iki ±0,3 ms, todėl maži skaičiai gali būti ir neigiami.</p></div></div>
+</section>
+
+<section id="failai">
+<h2>Failai</h2>
+<ul class="links">
+<li><a href="STAGE_4_R3_REPORT_LT.md">Galutinė ataskaita</a></li>
+<li><a href="../releases/testing/v0.4.0-dev.4/OWNER_INSTRUCTIONS_LT.md">Bandymo žaidime instrukcija</a></li>
+<li><a href="STAGE_4_R3_ROOT_CAUSE_ANALYSIS.md">Priežasčių analizė</a></li>
+<li><a href="STAGE_4_R3_AUDIO_VERIFICATION.md">Garso patikra</a></li>
+<li><a href="STAGE_4_R3_PERFORMANCE.md">Greitaveika</a></li>
+<li><a href="STAGE_4_R3_PROGRESS.md">Darbų eiga</a></li>
+<li><a href="../logs/IVR3/evidence-zip.json">Kiekvieno vaizdo pirminis kadras ir jo SHA-256</a></li>
+</ul>
+<p>Ridas.OreMonitor-0.4.0-dev.4.zip<br><code>3351C7C21B735B4BE42E1C5315794875A6EB0F08FC88FC8430F451ECACF4410E</code></p>
+<p>plugin_Ridas.OreMonitor.dll<br><code>75B8A11658A6EEFFBA9AB00EE90CC13F164EF83773874986C498EF3ED856DCC6</code></p>
+</section>
+</main>
+<script type="application/json" id="data">{"stops":[5.0,10.0,12.5,15.0,17.5,20.0,22.5,25.0,27.5,30.0,32.5,34.0,34.9,35.0,40.0,45.0],"shown":[5.0,10.0,15.0,20.0,25.0,30.0,34.0,35.0,40.0,45.0],"light":{"dev3":[100,100,99,97,93,88,79,68,54,40,27,19,15,14,1,0],"dev4":[101,101,97,88,77,62,51,40,29,18,8,3,0,0,1,1]},"walk":{"sheet":"walk_sheet.webp","file":"walk.webp","w":400,"h":300,"n":60,"cols":10,"ms":167,"metres":[6.3,7.7,9.0,10.3,11.7,13.0,14.3,15.7,17.0,18.3,19.7,21.0,22.3,23.7,25.0,26.3,27.7,29.0,30.3,31.7,33.0,34.3,35.7,37.0,38.3,39.7,41.0,42.3,43.7,45.0,43.7,42.3,41.0,39.7,38.3,37.0,35.7,34.3,33.0,31.7,30.3,29.0,27.7,26.3,25.0,23.7,22.3,21.0,19.7,18.3,17.0,15.7,14.3,13.0,11.7,10.3,9.0,7.7,6.3,5.0]},"leds":{"Scanning":{"sheet":"led_scanning_sheet.webp","file":"led_scanning.webp","w":320,"h":240,"n":40,"cols":10,"ms":50,"tape":["#e1e2e3","#e1e2e3","#e1e2e3","#e1e2e3","#e1e2e3","#e1e2e3","#e1e2e3","#e1e2e3","#e1e2e3","#e1e2e3","#e1e2e3","#e1e2e3","#e1e2e3","#e1e2e3","#e1e2e3","#e1e2e3","#e1e2e3","#e1e2e3","#e1e2e3","#e1e2e3","#e1e2e3","#11100f","#11100f","#11100f","#11100f","#11100f","#11100f","#11100f","#11100f","#11100f","#11100f","#11100f","#11100f","#11100f","#11100f","#11100f","#11100f","#11100f","#11100f","#11100f"]},"Active":{"sheet":"led_active_sheet.webp","file":"led_active.webp","w":320,"h":240,"n":60,"cols":10,"ms":50,"tape":["#afdd83","#afdd82","#aedd81","#addc80","#abdc7e","#a9db7b","#a6da78","#a2d875","#9fd671","#9ad56c","#96d368","#91d063","#8ccd5e","#86cb59","#80c853","#7ac54f","#75c14a","#6ebe45","#68ba40","#63b63b","#5db337","#58af33","#53ab30","#4fa82c","#4aa529","#47a127","#439f25","#419d24","#3e9c23","#3d9b22","#3d9b22","#3d9b22","#3e9c23","#419d24","#439f25","#47a127","#4aa529","#4fa82c","#53ab30","#58af33","#5db337","#63b63b","#68ba40","#6ebe45","#75c14a","#7ac54f","#80c853","#86cb59","#8ccd5e","#91d063","#96d368","#9ad56c","#9fd671","#a2d875","#a6da78","#a9db7b","#abdc7e","#addc80","#aedd81","#afdd82"]},"Paused":{"sheet":"led_paused_sheet.webp","file":"led_paused.webp","w":320,"h":240,"n":100,"cols":10,"ms":50,"tape":["#e4d179","#e4d179","#e4d178","#e3d178","#e3d177","#e3d076","#e2cf75","#e2ce73","#e1ce72","#e1cd70","#e0cc6e","#dfcb6c","#deca69","#ddc867","#ddc765","#dcc562","#dac45f","#d9c25c","#d8c05a","#d6be57","#d5bc54","#d3ba51","#d2b84e","#d0b54b","#ceb348","#ccb145","#caae42","#c8ac40","#c6a93d","#c4a73a","#c2a438","#bfa235","#bd9f32","#bb9c30","#b89a2e","#b7972c","#b4952a","#b29328","#b09026","#ae8e25","#ac8c23","#aa8b22","#a98821","#a88720","#a6861f","#a5851e","#a4841e","#a3821d","#a2821d","#a2821d","#a2811d","#a2821d","#a2821d","#a3821d","#a4841e","#a5851e","#a6861f","#a88720","#a98821","#aa8b22","#ac8c23","#ae8e25","#b09026","#b29328","#b4952a","#b7972c","#b89a2e","#bb9c30","#bd9f32","#bfa235","#c2a438","#c4a73a","#c6a93d","#c8ac40","#caae42","#ccb145","#ceb348","#d0b54b","#d2b84e","#d3ba51","#d5bc54","#d6be57","#d8c05a","#d9c25c","#dac45f","#dcc562","#ddc765","#ddc867","#deca69","#dfcb6c","#e0cc6e","#e1cd70","#e1ce72","#e2ce73","#e2cf75","#e3d076","#e3d177","#e3d178","#e4d178","#e4d179"]},"LowResource":{"sheet":"led_lowresource_sheet.webp","file":"led_lowresource.webp","w":320,"h":240,"n":24,"cols":10,"ms":50,"tape":["#e96166","#e96166","#e96166","#e96166","#e96166","#e96166","#e96166","#e96166","#e96166","#e96166","#e96166","#e96166","#100f0e","#100f0e","#100f0e","#100f0e","#100f0e","#100f0e","#100f0e","#100f0e","#100f0e","#100f0e","#100f0e","#100f0e"]},"Depleted":{"sheet":"led_depleted_sheet.webp","file":"led_depleted.webp","w":320,"h":240,"n":10,"cols":10,"ms":50,"tape":["#e1e2e4","#e1e2e4","#e1e2e4","#e1e2e4","#e1e2e4","#e96066","#e96066","#e96066","#e96066","#e96066"]}},"bells":[{"name":"ACTIVE","dev3":-51.9,"dev4":-33.5},{"name":"PAUSED","dev3":-41.2,"dev4":-30.8},{"name":"LOW RESOURCE","dev3":-35.1,"dev4":-26.6},{"name":"DEPLETED","dev3":-31.7,"dev4":-24.7}]}</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent),base='../assets/renders/unity/v0.4.0-dev.4/',$=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)];
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,fmt=(v,n=0)=>v.toFixed(n).replace('-','−').replace('.',','),metres=v=>fmt(v,v%1?1:0)+' m';
+const NS='http://www.w3.org/2000/svg',svg=(n,a,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e};
+let chosen=25;
+
+// Distance: pictures, readings and the marker in the chart
+function choose(d){
+ chosen=d;const id=String(Math.round(d*10)).padStart(3,'0'),i=D.stops.indexOf(d);
+ for(const v of ['dev3','dev4']){
+  const name=v==='dev3'?'dev.3':'dev.4',near=$(`[data-near=${v}]`),real=$(`[data-real=${v}]`);
+  near.src=base+`near_${id}_${v}.webp`;near.alt=`${name} iš ${metres(d)}, priartinta`;
+  real.src=base+`real_${id}_${v}.webp`;real.alt=`${name} iš ${metres(d)}, natūralus dydis`;
+  const off=v==='dev4'&&d>=35;
+  $(`[data-share=${v}]`).textContent=off?'išjungta':D.light[v][i]+' % šviesos';
+  $(`[data-part=${v}]`).textContent=off?'Rodmenų komponentas išjungtas iš '+metres(d):(v==='dev3'&&d>=40?'Rodmenų komponentas vis dar įjungtas iš ':'Rodmenų komponentas įjungtas iš ')+metres(d);
+ }
+ drawLight();
+}
+$$('[name=d]').forEach(e=>e.addEventListener('change',()=>choose(+e.value/10)));
+function natural(){$$('.real').forEach(e=>e.style.width=228/devicePixelRatio+'px')}
+natural();addEventListener('resize',natural);
+
+// Line chart
+let hover=null;
+function drawLight(){
+ const box=$('#light'),s=$('svg',box),W=box.clientWidth,H=Math.max(230,Math.min(320,W*.3)),l=46,r=14,t=12,b=30,x=v=>l+(v-5)/40*(W-l-r),y=v=>t+(1-Math.max(0,Math.min(100,v))/100)*(H-t-b);
+ s.replaceChildren();s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.style.height=H+'px';
+ for(const v of [0,25,50,75,100]){s.append(svg('line',{class:'grid',x1:l,x2:W-r,y1:y(v),y2:y(v)}),svg('text',{x:l-8,y:y(v)+4,'text-anchor':'end'},v+' %'))}
+ for(let v=5;v<=45;v+=W<520?10:5)s.append(svg('text',{x:x(v),y:H-8,'text-anchor':'middle'},v+' m'));
+ s.append(svg('line',{x1:x(35),x2:x(35),y1:t,y2:H-b,stroke:'var(--dim)','stroke-width':1.5,'stroke-dasharray':'6 4'}),svg('text',{x:x(35)+8,y:t+16},W<700?'35 m':'nuo 35 m dev.4 rodmenys išjungti'));
+ const at=hover??chosen,i=D.stops.indexOf(at);
+ s.append(svg('line',{x1:x(at),x2:x(at),y1:t,y2:H-b,stroke:'var(--ink)','stroke-width':1}));
+ for(const [v,c] of [['dev3','--old'],['dev4','--new']])s.append(svg('polyline',{points:D.stops.map((d,n)=>x(d)+','+y(D.light[v][n])).join(' '),fill:'none',stroke:`var(${c})`,'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));
+ for(const [v,c] of [['dev3','--old'],['dev4','--new']])s.append(svg('circle',{cx:x(at),cy:y(D.light[v][i]),r:5,fill:`var(${c})`,stroke:'var(--room)','stroke-width':2}));
+ if(hover==null){const n=D.stops.indexOf(20);s.append(svg('text',{class:'v',x:x(20)+8,y:y(D.light.dev3[n])-6},'dev.3'),svg('text',{class:'v',x:x(20)-10,y:y(D.light.dev4[n])+16,'text-anchor':'end'},'dev.4'))}
+ const tip=$('.tip',box);tip.hidden=hover==null;
+ if(hover!=null){
+  tip.replaceChildren();const head=document.createElement('div');head.textContent=metres(at);tip.append(head);
+  for(const [v,n,c] of [['dev3','dev.3','old'],['dev4','dev.4','new']]){const row=document.createElement('div'),k=document.createElement('i'),q=document.createElement('strong'),z=document.createElement('span');k.className='key '+c;q.textContent=D.light[v][i]+' %';z.textContent=' '+n;row.append(k,q,z);tip.append(row)}
+  const left=x(at)+14;tip.style.left=(left+tip.offsetWidth>W?x(at)-14-tip.offsetWidth:left)+'px';tip.style.top=s.offsetTop+t+24+'px';
+ }
+ s._at=px=>D.stops.reduce((a,d)=>Math.abs(x(d)-px)<Math.abs(x(a)-px)?d:a);
+}
+{const s=$('#light svg');const at=e=>s._at(e.clientX-s.getBoundingClientRect().left);
+ s.addEventListener('pointermove',e=>{const d=at(e);if(d!==hover){hover=d;drawLight()}});s.addEventListener('pointerleave',()=>{hover=null;drawLight()});
+ s.addEventListener('click',e=>{const d=D.shown.reduce((a,v)=>Math.abs(v-at(e))<Math.abs(a-at(e))?v:a);const r=$(`[name=d][value="${String(Math.round(d*10)).padStart(3,'0')}"]`);r.checked=true;choose(d)})}
+
+// Dumbbells: the same sound in both versions
+function drawLoud(){
+ const box=$('#loud'),s=$('svg',box),W=box.clientWidth,row=46,l=W<520?112:140,r=20,H=D.bells.length*row+34,lo=-55,hi=-20,x=v=>l+(v-lo)/(hi-lo)*(W-l-r);
+ s.replaceChildren();s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.style.height=H+'px';
+ for(let v=lo;v<=hi;v+=W<520?10:5)s.append(svg('line',{class:'grid',x1:x(v),x2:x(v),y1:0,y2:H-28}),svg('text',{x:x(v),y:H-8,'text-anchor':'middle'},fmt(v)));
+ D.bells.forEach((q,n)=>{const y=n*row+row/2+4;
+  s.append(svg('text',{class:'v',x:0,y:y+4},q.name),svg('line',{x1:x(q.dev3),x2:x(q.dev4),y1:y,y2:y,stroke:'var(--dim)','stroke-width':2}));
+  for(const [v,c,a,o] of [['dev3','--old','end',-11],['dev4','--new','start',11]])s.append(svg('circle',{cx:x(q[v]),cy:y,r:6,fill:`var(${c})`,stroke:'var(--room)','stroke-width':2}),svg('text',{class:'v',x:x(q[v])+o,y:y+4,'text-anchor':a},fmt(q[v],1)));
+ });
+}
+
+// Frame sheets
+const sheet=f=>{const i=new Image();i.src=base+f.sheet;return i};
+const cell=(c,img,f,n)=>{if(img.complete&&img.naturalWidth)c.getContext('2d').drawImage(img,n%f.cols*f.w,Math.floor(n/f.cols)*f.h,f.w,f.h,0,0,c.width,c.height)};
+{const f=D.walk,img=sheet(f),c=$('#walk'),pos=$('#walk-pos'),play=$('#walk-play');let run=null,far=f.metres.indexOf(Math.max(...f.metres));
+ const show=()=>{const n=+pos.value;cell(c,img,f,n);$('#walk-at').textContent=metres(f.metres[n]);$('#walk-part').textContent=(n<=far?'Tolsta. ':'Grįžta. ')+(f.metres[n]>=35?'Rodmenų komponentas išjungtas, juostos šviečia.':'Rodmenų komponentas įjungtas.');pos.setAttribute('aria-valuetext',metres(f.metres[n]))};
+ const stop=()=>{clearInterval(run);run=null;play.textContent='Leisti'};
+ img.onload=show;pos.oninput=()=>{stop();show()};show();
+ play.onclick=()=>{if(run)return stop();play.textContent='Sustabdyti';run=setInterval(()=>{pos.value=(+pos.value+1)%f.n;show()},f.ms)};}
+{const all=$$('.film').map(c=>{const f=D.leds[c.dataset.film],img=sheet(f);img.onload=()=>draw();return {c,f,img,tape:$(`.tape[data-film=${c.dataset.film}]`),last:-1}}),button=$('#films-play'),past=1,ahead=5;let t=0,from=null,going=!calm;
+ function draw(){for(const q of all){
+   const n=Math.floor(t*1000/q.f.ms)%q.f.n;cell(q.c,q.img,q.f,n);
+   const k=q.tape,w=Math.round(k.clientWidth*devicePixelRatio),h=Math.round(56*devicePixelRatio);if(!w)continue;if(k.width!==w||k.height!==h){k.width=w;k.height=h}
+   const g=k.getContext('2d'),s=w/(past+ahead),step=q.f.ms/1000,bar=h*.68;g.clearRect(0,0,w,h);
+   for(let i=Math.floor((t-past)/step);i*step<t+ahead;i++){if(i<0)continue;g.fillStyle=q.f.tape[i%q.f.n];const a=Math.floor((i*step-t+past)*s),b=Math.floor(((i+1)*step-t+past)*s);g.fillRect(a,0,b-a,bar)}
+   g.fillStyle='#bdbbb5';for(let i=Math.max(0,Math.ceil(t-past));i<t+ahead;i++)g.fillRect(Math.round((i-t+past)*s),bar+3*devicePixelRatio,Math.max(1,devicePixelRatio),h*.16);
+   g.fillStyle='#f0efec';g.fillRect(Math.round(past*s)-devicePixelRatio,0,2*devicePixelRatio,h);
+ }}
+ const tick=now=>{if(!going)return;if(from==null)from=now-t*1000;t=(now-from)/1000;draw();requestAnimationFrame(tick)};
+ const label=()=>button.textContent=going?'Sustabdyti':'Leisti';
+ button.onclick=()=>{going=!going;from=null;label();if(going)requestAnimationFrame(tick)};label();draw();if(going)requestAnimationFrame(tick);addEventListener('resize',draw);}
+$$('[name=g]').forEach(e=>e.addEventListener('change',()=>$$('[data-glow]').forEach(i=>i.src=base+`glow_${e.value}_${i.dataset.glow}.webp`)));
+new ResizeObserver(()=>{drawLight();drawLoud()}).observe($('main'));choose(chosen);drawLoud();
+</script>
+</body>
+</html>

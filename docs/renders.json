@@ -1,0 +1,122 @@
+{
+  "01_Perspective.png": {
+    "px": [
+      2560,
+      1920
+    ],
+    "bytes": 5501260,
+    "sha256": "377a716044293990bd193b2b439ee5af991bdf2207f1bd53911cb28b5c0edf3e"
+  },
+  "02_Front.png": {
+    "px": [
+      2560,
+      1920
+    ],
+    "bytes": 5563495,
+    "sha256": "40d9badcb953a07dc4b07142ad575af87214973e830d9c5a018a18bdb9cf7e78"
+  },
+  "03_Profile.png": {
+    "px": [
+      1680,
+      2560
+    ],
+    "bytes": 3611321,
+    "sha256": "c49832293db3b0451b936f742aca8537bb44970ae3f8e70f38e7c04094ca2195"
+  },
+  "04_Rear.png": {
+    "px": [
+      2560,
+      1920
+    ],
+    "bytes": 5260674,
+    "sha256": "1afea45a13e10177ce58a3847785434ea63573ea1e8925fc4570c296d7700112"
+  },
+  "05_Macro.png": {
+    "px": [
+      2880,
+      1800
+    ],
+    "bytes": 6145272,
+    "sha256": "485eabbfcf8e38705fed7039745fc12a32c689e40dfa54f931dd54b9f01de056"
+  },
+  "06_Exploded.png": {
+    "px": [
+      3200,
+      2048
+    ],
+    "bytes": 6684161,
+    "sha256": "60400c96a542b6a0d7989395126fce142f4615125bd3f1401128cb3dcc38a71f"
+  },
+  "07_Dark.png": {
+    "px": [
+      2688,
+      1792
+    ],
+    "bytes": 4361754,
+    "sha256": "a4544aeac7daac9cd4ecf31c499064a515ce1f655a1ce6003146142caef84274"
+  },
+  "08_Floor.png": {
+    "px": [
+      2880,
+      1920
+    ],
+    "bytes": 8071945,
+    "sha256": "7647fc58d7d0a4012e0e84f58d8dc84b6e1b500ebf780d6ec8b9d2f133f0b2dd"
+  },
+  "09_Wall.png": {
+    "px": [
+      2880,
+      1920
+    ],
+    "bytes": 7932345,
+    "sha256": "4f586ac17812850725687abf7466611beef674efe82b3a8b7b9e387cf4b612a0"
+  },
+  "10_Ceiling.png": {
+    "px": [
+      2880,
+      1920
+    ],
+    "bytes": 7698124,
+    "sha256": "c899721ba5df16c965b07f924ef9b5bfeee27de516070469a872f44f78730bc6"
+  },
+  "11_Green.png": {
+    "px": [
+      2560,
+      1920
+    ],
+    "bytes": 5619718,
+    "sha256": "20d9a17b87e998a99264be576faa9b5ac7191d8d2966d13aff6c2ce1668308ba"
+  },
+  "12_Yellow.png": {
+    "px": [
+      2560,
+      1920
+    ],
+    "bytes": 5566906,
+    "sha256": "928f16e1fb8bc3e5e709d96eaa2d4be86ee6d7ba39fba9539acb2e6e94922737"
+  },
+  "13_Red.png": {
+    "px": [
+      2560,
+      1920
+    ],
+    "bytes": 5570985,
+    "sha256": "8241f582e8713e0c0ba0140fa0641b8f739ea7dc00ef47ce9d2a95d181bec1c1"
+  },
+  "14_White.png": {
+    "px": [
+      2560,
+      1920
+    ],
+    "bytes": 5491557,
+    "sha256": "513c6dcea442fc57247a121fa6628b003fb579f7bd89fb9cb1e1fb47f9ab8d7d"
+  },
+  "17_WallDetail.png": {
+    "px": [
+      2880,
+      1920
+    ],
+    "bytes": 7576012,
+    "sha256": "1c6e8351837c54adeca135f61886794fa12bf1a35dacfa2580ec248ee91eb802"
+  }
+}
