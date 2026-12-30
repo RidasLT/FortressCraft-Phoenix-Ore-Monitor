@@ -35,6 +35,10 @@ Be pagreičio „Manufacturing Plant“ gamyba trunka 10 sekundžių, „Company
 
 ## Ekrano rodmenys
 
+![„Ore Monitor“ LED indikatoriai](images/12_Multiple_Monitors.jpg)
+
+*Reklaminė iliustracija. Raudoname skydelyje parašyta „STOPPED“. Žaidime sustojusią kasybą žymi geltona būsena PAUSED, o raudona spalva įspėja apie mažą rūdos likutį arba išsekusį telkinį.*
+
 Kasybos pokyčius rodo animuotas LCD ekranas, keturios HDR juostos, aplinkos apšvietimas ir garsiniai signalai. Didysis skaičius žymi likusią rūdą. **BASE** yra pirmojo baigto skenavimo rezultatas. Procentai ir segmentinė juosta rodo, kiek pradinio kiekio liko. **LOSS / MIN** rodo kasybos greitį. Pagal jį ir likutį skaičiuojamas laikas iki išsekimo. Brūkšneliai reiškia, kad patikimų duomenų dar nepakanka.
 
 | Būsena | Indikatorius | Reikšmė |

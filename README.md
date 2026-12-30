@@ -35,6 +35,10 @@ Base production takes 10 seconds at a Manufacturing Plant or 100 seconds at a Co
 
 ## Reading the display
 
+![Ore Monitor LED indicators](images/12_Multiple_Monitors.jpg)
+
+*Promotional illustration. The red panel uses the artwork label “STOPPED”. In the game, a halt in extraction is shown as PAUSED in yellow. Red signals low or depleted ore.*
+
 The animated LCD, four HDR indicators, environmental lighting and audible alerts track changes in extraction. The large number is the amount of ore remaining. **BASE** records the first completed scan. The percentage and segmented bar compare the remaining amount with BASE. **LOSS / MIN** measures the extraction rate. The time estimate uses that rate and the remaining quantity. Dashes indicate that reliable measurements are still unavailable.
 
 | State | Indicator | Meaning |
